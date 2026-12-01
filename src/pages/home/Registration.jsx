@@ -1,68 +1,50 @@
 import { useState, useCallback } from "react";
-import NavBar from "../../components/NavBar";
 import { useNavigate } from "react-router-dom";
+import { Page, Alert } from "../../components/ui";
 import api from "../../services/api";
 
 function Registration() {
   const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const [password, setPassword] = useState('');
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
-    api.post('/pps/sign-up', {
-      "username": name,
-      "password": password,
-    })
-      .then(function (response) {
-        if (response.status >= 200 && response.status <= 204) {
-          navigate(-1)
-        }
+    setError(null);
+    api.post("/pps/sign-up", { username: name, password })
+      .then((response) => {
+        if (response.status >= 200 && response.status <= 204) navigate(-1);
       })
-      .catch(function (error) {
-        console.log(error);
-      });
+      .catch(() => setError("Не удалось зарегистрироваться. Попробуйте ещё раз."));
   }, [name, navigate, password]);
 
   return (
-    <div className="сontents">
-      <div className="header">
-        <NavBar />
-      </div>
-      <div className="main">
-        <div className="title__contain"><h2 className="Edu__text-L center">Регистрация</h2></div>
-        <div className="auth__contain">
-          <label htmlFor="" className="auth__label">
-            <form onSubmit={handleSubmit} className="auth_auth-center">
-              <input type="text" className="auth__input Montherat" value={name} onChange={e => setName(e.target.value)} placeholder="Логин" />
-              <div className="password-input-container">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  autoComplete=""
-                  className="auth__input Montherat"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Пароль"
-                />
-                <div className="show-password-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={showPassword}
-                    onChange={() => setShowPassword(!showPassword)}
-                  />
-                  <label className="Edu__text-S">Посмотреть пароль</label>
-                </div>
-              </div>
-            </form>
-          </label>
-          <div className="auth__btn-center">
-            <button className="bnt__reg Edu__text-S" onClick={handleSubmit}>Зарегистрироваться</button>
+    <Page narrow title="Регистрация" eyebrow="Рейтинг ППС">
+      <form onSubmit={handleSubmit} className="rp-card">
+        <div className="rp-card__body rp-stack">
+          <div className="rp-form-group">
+            <label className="rp-label" htmlFor="reg-login">Логин</label>
+            <input id="reg-login" type="text" className="rp-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Логин" autoComplete="username" />
           </div>
+          <div className="rp-form-group">
+            <label className="rp-label" htmlFor="reg-pass">Пароль</label>
+            <input id="reg-pass" type={showPassword ? "text" : "password"} className="rp-input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" autoComplete="new-password" />
+          </div>
+          <label className="rp-checkbox">
+            <input type="checkbox" checked={showPassword} onChange={() => setShowPassword((v) => !v)} />
+            <span className="rp-checkbox__box" />
+            Показать пароль
+          </label>
+          {error && <Alert kind="error">{error}</Alert>}
         </div>
-      </div>
-    </div>
-  )
+        <div className="rp-card__foot">
+          <button type="submit" className="rp-btn rp-btn--primary">Зарегистрироваться</button>
+        </div>
+      </form>
+    </Page>
+  );
 }
 
 export default Registration;

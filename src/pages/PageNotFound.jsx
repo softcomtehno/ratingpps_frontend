@@ -1,24 +1,17 @@
-import NavBar from "../components/NavBar"
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom"
+import { Link } from "react-router-dom";
+import { Page } from "../components/ui";
 
 function PageNotFound() {
-  const navigate = useNavigate();
-
-  const Back = () => {
-    navigate(-1);
-  };
-
   return (
-    <div className="сontents">
-      <div className="header">
-        <NavBar/>
+    <Page narrow title="Страница не найдена" eyebrow="Ошибка 404">
+      <div className="rp-card">
+        <div className="rp-card__body rp-stack">
+          <p className="rp-muted-text">Такой страницы нет или она была перенесена.</p>
+          <div><Link to="/" className="rp-btn rp-btn--primary">На главную</Link></div>
+        </div>
       </div>
-      <div className="main">
-        <h2 className="PNF__text"><Link onClick={Back} className="PNF__link">Страница не найдена!</Link></h2>
-      </div>
-    </div>
-  )
+    </Page>
+  );
 }
 
-export default PageNotFound
+export default PageNotFound;

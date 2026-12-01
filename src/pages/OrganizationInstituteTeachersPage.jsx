@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import NavBar from "../components/NavBar";
+import { Page, Loading, Alert } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
-import "../css/Rating.css";
 
 export default function OrganizationInstituteTeachersPage() {
   const { id, instituteId } = useParams();
@@ -48,69 +47,58 @@ export default function OrganizationInstituteTeachersPage() {
   const withoutPoints = teachers.length - withPoints;
   const completionPct = teachers.length > 0 ? Math.round((withPoints / teachers.length) * 100) : 0;
   const pieStyle = {
-    background: `conic-gradient(#16a34a 0 ${completionPct}%, #e5e7eb ${completionPct}% 100%)`,
+    background: `conic-gradient(var(--green-600) 0 ${completionPct}%, var(--neutral-bg) ${completionPct}% 100%)`,
   };
 
+  const title = `${data?.institute?.name ?? `Институт #${instId}`}${data?.institute?.reduction ? ` (${data.institute.reduction})` : ""}`;
+
   return (
-    <div className="home-content">
-      <header className="header">
-        <NavBar />
-      </header>
+    <Page
+      eyebrow={`Данные за учебный год: ${selectedYearName}`}
+      title={title}
+      actions={<Link to={`/organization/${orgId}/institutes`} className="rp-btn rp-btn--outline rp-btn--sm">← К рейтингу институтов</Link>}
+    >
+      <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
 
-      <main className="main max-main">
-        <div style={{ marginBottom: 14 }}>
-          <Link to={`/organization/${orgId}/institutes`} className="orgPage__back">
-            ← Назад к рейтингу институтов
-          </Link>
-        </div>
+      {loading && <Loading />}
+      {error && !loading && <Alert kind="error">{error}</Alert>}
 
-        <h2 className="title" style={{ marginBottom: 8 }}>
-          {data?.institute?.name ?? `Институт #${instId}`}
-          {data?.institute?.reduction ? ` (${data.institute.reduction})` : ""}
-        </h2>
-        <div style={{ color: "#475569", fontWeight: 600, marginBottom: 14 }}>
-          Данные за учебный год: {selectedYearName}
-        </div>
-
-        <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
-
-        {loading && <div className="loading" style={{ textAlign: "center", padding: 36 }}>Загрузка...</div>}
-        {error && !loading && <div style={{ color: "#b91c1c", padding: 20, textAlign: "center" }}>{error}</div>}
-
-        {!loading && !error && (
-          <>
-            <section style={{
-              display: "flex",
-              gap: 24,
-              alignItems: "center",
-              background: "#fff",
-              border: "1px solid #e2e8f0",
-              borderRadius: 14,
-              padding: 20,
-              marginBottom: 18,
-              flexWrap: "wrap",
-            }}>
-              <div style={{ width: 140, height: 140, borderRadius: "50%", ...pieStyle, display: "grid", placeItems: "center" }}>
-                <div style={{ width: 94, height: 94, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", fontWeight: 800, color: "#0f172a" }}>
-                  {completionPct}%
+      {!loading && !error && (
+        <>
+          <section className="rp-card">
+            <div className="rp-card__body rp-completion">
+              <div className="rp-pie" style={pieStyle} role="img" aria-label={`Заполнение: ${completionPct}%`}>
+                <div className="rp-pie__hole">{completionPct}%</div>
+              </div>
+              <div className="rp-stats rp-completion__stats">
+                <div className="rp-stat">
+                  <div className="rp-stat__label">С баллами</div>
+                  <div className="rp-stat__value">{withPoints}</div>
+                </div>
+                <div className="rp-stat">
+                  <div className="rp-stat__label">Без баллов</div>
+                  <div className="rp-stat__value">{withoutPoints}</div>
+                </div>
+                <div className="rp-stat">
+                  <div className="rp-stat__label">Всего преподавателей</div>
+                  <div className="rp-stat__value">{teachers.length}</div>
                 </div>
               </div>
-              <div style={{ display: "grid", gap: 8 }}>
-                <h3 style={{ margin: 0, color: "#0f172a" }}>Заполнение по преподавателям</h3>
-                <div style={{ color: "#166534", fontWeight: 700 }}>С баллами: {withPoints}</div>
-                <div style={{ color: "#64748b", fontWeight: 700 }}>Без баллов: {withoutPoints}</div>
-                <div style={{ color: "#334155" }}>Всего преподавателей: {teachers.length}</div>
-              </div>
-            </section>
+            </div>
+          </section>
 
-            <div className="table-responsive">
-              <table className="user-table">
+          <section className="rp-table-card">
+            <header className="rp-table-card__head">
+              <h2 className="rp-table-card__title">Преподаватели института</h2>
+            </header>
+            <div className="rp-table-wrap">
+              <table className="rp-table">
                 <thead>
                   <tr>
-                    <th className="table-header">#</th>
-                    <th className="table-header">Преподаватель</th>
-                    <th className="table-header">Баллы</th>
-                    <th className="table-header">Статус</th>
+                    <th style={{ width: 56 }}>№</th>
+                    <th>Преподаватель</th>
+                    <th className="rp-num">Баллы</th>
+                    <th>Статус</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -118,29 +106,18 @@ export default function OrganizationInstituteTeachersPage() {
                     const points = Number(teacher.points ?? 0);
                     const hasPoints = points > 0;
                     return (
-                      <tr key={teacher.teacherId ?? idx} className="table-row">
-                        <td className="table-data text-center">{idx + 1}</td>
-                        <td className="table-data">
+                      <tr key={teacher.teacherId ?? idx}>
+                        <td>{idx + 1}</td>
+                        <td>
                           {teacher.teacherId ? (
-                            <Link to={`/user/${teacher.teacherId}?orgId=${orgId}`} style={{ color: "#0f172a", textDecoration: "none", fontWeight: 600 }}>
-                              {teacher.fullName}
-                            </Link>
+                            <Link className="rp-person__name" to={`/user/${teacher.teacherId}?orgId=${orgId}`}>{teacher.fullName}</Link>
                           ) : (
                             teacher.fullName
                           )}
                         </td>
-                        <td className="table-data text-center" style={{ fontWeight: 700, color: hasPoints ? "#166534" : "#475569" }}>
-                          {points.toFixed(2)}
-                        </td>
-                        <td className="table-data text-center">
-                          <span style={{
-                            padding: "4px 10px",
-                            borderRadius: 999,
-                            fontSize: 12,
-                            fontWeight: 700,
-                            color: hasPoints ? "#166534" : "#334155",
-                            background: hasPoints ? "#dcfce7" : "#e2e8f0",
-                          }}>
+                        <td className="rp-num"><strong>{points.toFixed(2)}</strong></td>
+                        <td>
+                          <span className={`rp-badge ${hasPoints ? "rp-badge--active" : "rp-badge--inactive"}`}>
                             {hasPoints ? "Есть заполнение" : "Нет заполнения"}
                           </span>
                         </td>
@@ -148,16 +125,14 @@ export default function OrganizationInstituteTeachersPage() {
                     );
                   })}
                   {teachers.length === 0 && (
-                    <tr>
-                      <td colSpan="4" className="table-data text-center">Для этого института пока нет преподавателей</td>
-                    </tr>
+                    <tr><td colSpan="4" className="rp-muted-text">Для этого института пока нет преподавателей</td></tr>
                   )}
                 </tbody>
               </table>
             </div>
-          </>
-        )}
-      </main>
-    </div>
+          </section>
+        </>
+      )}
+    </Page>
   );
 }

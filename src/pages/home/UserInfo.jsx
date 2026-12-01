@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import api from '../../services/api';
 import { useLocation, useParams } from "react-router-dom";
-import NavBar from "../../components/NavBar";
+import { Page, Loading, Alert, Empty } from "../../components/ui";
 import useAuthToken from "../../hooks/useAuthToken";
 import YearSelector from "../../components/YearSelector";
 import { useYears } from "../../hooks/useYears";
-import "../../css/PrivateOfficeNew.css";
-import "../../css/MyAnswers.css";
-import "../../css/UserProfile.css";
 
 function UserInfo() {
   const { id } = useParams();
@@ -88,164 +85,117 @@ function UserInfo() {
   }, new Map());
 
   return (
-    <div className="private-office-contents">
-      <div className="header"><NavBar /></div>
+    <Page narrow>
+      {loading && <Loading>Загрузка профиля…</Loading>}
+      {error && !loading && <Alert kind="error">{error}</Alert>}
 
-      <div className="up-wrapper">
-        <div className="up-page">
-
-          {loading && (
-            <div className="po-loading">
-              <div className="po-spinner" />
-              <span>Загрузка профиля...</span>
-            </div>
-          )}
-
-          {error && !loading && (
-            <div className="po-alert po-alert--error">{error}</div>
-          )}
-
-          {!loading && !error && userData && (
-            <>
-              {/* ── Карточка профиля ── */}
-              <div className="up-profile-card">
-                <div className="up-avatar">
-                  {(info?.name ?? "?")[0]?.toUpperCase()}
-                </div>
-                <div className="up-profile-info">
-                  <h1 className="up-name">{info?.name || "—"}</h1>
-                  <p className="up-position">{info?.position || ""}</p>
-                  <div className="up-meta">
-                    {info?.institute && (
-                      <span className="up-meta-chip">🏛️ {info.institute}</span>
-                    )}
-                    {info?.regular === "1" && (
-                      <span className="up-meta-chip up-meta-chip--regular">Штатный</span>
-                    )}
-                    {info?.email && (
-                      <span className="up-meta-chip">✉️ {info.email}</span>
-                    )}
+      {!loading && !error && userData && (
+        <>
+          <section className="rp-card">
+            <div className="rp-card__body rp-stack">
+              <div className="rp-profile">
+                <div className="rp-profile__avatar" aria-hidden="true">{(info?.name ?? "?")[0]?.toUpperCase()}</div>
+                <div>
+                  <h1 className="rp-profile__name">{info?.name || "—"}</h1>
+                  {info?.position && <div className="rp-muted-text">{info.position}</div>}
+                  <div className="rp-profile__meta">
+                    {info?.institute && <span className="rp-badge rp-badge--brand">{info.institute}</span>}
+                    {info?.regular === "1" && <span className="rp-badge rp-badge--regular">Штатный</span>}
+                    {info?.email && <span className="rp-badge rp-badge--outline">{info.email}</span>}
                   </div>
                 </div>
-                {totalAwards > 0 && (
-                  <div className="up-stats">
-                    <div className="up-stat">
-                      <span className="up-stat__val">{totalAwards}</span>
-                      <span className="up-stat__label">Наград</span>
-                    </div>
-                    <div className="up-stat">
-                      <span className="up-stat__val up-stat__val--frozen">{frozenAwards}</span>
-                      <span className="up-stat__label">Заморожено</span>
-                    </div>
-                  </div>
-                )}
               </div>
-
-              <YearSelector
-                years={years}
-                selectedYear={selectedYear}
-                onChange={setSelectedYear}
-                loading={yearsLoading}
-              />
-
-              {/* ── Секции наград ── */}
-              {totalAwards === 0 ? (
-                <div className="ma-empty">
-                  <span className="ma-empty__icon">🏅</span>
-                  <p>Наград пока нет</p>
-                </div>
-              ) : (
-                [...stageGroups].map(([stageId, group]) => {
-                  const sectionItems = group.items;
-                  return (
-                    <section key={stageId} className="ma-stage">
-                      <div className="ma-stage__header">
-                        <h3 className="ma-stage__title">{group.name}</h3>
-                        <span className="ma-stage__badge">{sectionItems.length}</span>
-                      </div>
-                      <div className="ma-list">
-                        {sectionItems.map((item, idx) => {
-                          const isFrozen = item.status === "freeze";
-                          return (
-                            <div
-                              key={item.id}
-                              className={`ma-row${isFrozen ? " ma-row--frozen" : ""}`}
-                            >
-                              <div className="ma-row__top">
-                                <div className="ma-row__num">{idx + 1}</div>
-                                <div className="ma-row__name">{item.name}</div>
-                                <div className="ma-row__topright">
-                                  {isFrozen
-                                    ? <span className="ma-row__freeze">❄️ Заморожена</span>
-                                    : <span className="ma-row__active">✓ Активна</span>
-                                  }
-                                </div>
-                              </div>
-                              <div className="ma-row__bottom">
-                                {item.link
-                                  ? <a href={item.link} target="_blank" rel="noopener noreferrer" className="ma-row__link">↗ Документ</a>
-                                  : <span className="ma-row__no-link">нет ссылки</span>
-                                }
-                                {isAdmin && (
-                                  isFrozen
-                                    ? (
-                                      <button
-                                        className="ma-btn ma-btn--unfreeze"
-                                        onClick={() => setActive(item.id, true)}
-                                      >
-                                        ☀️ Разморозить
-                                      </button>
-                                    ) : (
-                                      <button
-                                        className="ma-btn up-btn--freeze"
-                                        onClick={() => setActive(item.id, false)}
-                                      >
-                                        ❄️ Заморозить
-                                      </button>
-                                    )
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  );
-                })
-              )}
-
-              {/* ── Экспертные начисления ── */}
-              {userData?.expertAdjustments?.length > 0 && (
-                <section className="ma-stage" style={{marginTop: '30px'}}>
-                  <div className="ma-stage__header" style={{background: 'linear-gradient(90deg, #f0fdf4 0%, #ffffff 100%)', borderLeft: '4px solid #16a34a'}}>
-                    <h3 className="ma-stage__title">⭐ Экспертные начисления</h3>
-                    <span className="ma-stage__badge" style={{background: '#16a34a'}}>{userData.expertAdjustments.length}</span>
+              {totalAwards > 0 && (
+                <div className="rp-stats">
+                  <div className="rp-stat">
+                    <div className="rp-stat__label">Наград</div>
+                    <div className="rp-stat__value">{totalAwards}</div>
                   </div>
-                  <div className="ma-list">
-                    {userData.expertAdjustments.map((adj) => (
-                      <div key={adj.id} className="ma-row" style={{borderLeft: adj.points > 0 ? '4px solid #16a34a' : '4px solid #dc2626'}}>
-                        <div className="ma-row__top">
-                          <div className="ma-row__num" style={{background: adj.points > 0 ? '#dcfce7' : '#fee2e2', color: adj.points > 0 ? '#16a34a' : '#dc2626'}}>
-                            {adj.points > 0 ? `+${adj.points}` : adj.points}
+                  <div className="rp-stat">
+                    <div className="rp-stat__label">Заморожено</div>
+                    <div className="rp-stat__value">{frozenAwards}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
+
+          {totalAwards === 0 ? (
+            <Empty>Наград пока нет</Empty>
+          ) : (
+            [...stageGroups].map(([stageId, group]) => (
+              <section key={stageId} className="rp-card">
+                <div className="rp-card__head">
+                  <h2 className="rp-card__title">{group.name}</h2>
+                  <span className="rp-badge rp-badge--brand">{group.items.length}</span>
+                </div>
+                <div className="rp-card__body">
+                  <div className="rp-list">
+                    {group.items.map((item, idx) => {
+                      const isFrozen = item.status === "freeze";
+                      return (
+                        <div key={item.id} className={`rp-list-card rp-award${isFrozen ? " is-frozen" : ""}`}>
+                          <div className="rp-award__top">
+                            <div className="rp-list-card__icon">{idx + 1}</div>
+                            <div className="rp-list-card__main"><div className="rp-list-card__title">{item.name}</div></div>
+                            <div className="rp-list-card__aside">
+                              <span className={`rp-badge ${isFrozen ? "rp-badge--warning" : "rp-badge--active"}`}>
+                                {isFrozen ? "Заморожена" : "Активна"}
+                              </span>
+                            </div>
                           </div>
-                          <div className="ma-row__name">
-                             <span style={{fontWeight: 'bold'}}>{adj.expertName}</span>: {adj.reason}
-                          </div>
-                          <div className="ma-row__topright">
-                            <span className="ma-row__date" style={{fontSize: '12px', color: '#64748b'}}>{adj.createdAt}</span>
+                          <div className="rp-award__bottom">
+                            {item.link
+                              ? <a href={item.link} target="_blank" rel="noopener noreferrer" className="rp-award__link">Открыть документ ↗</a>
+                              : <span className="rp-muted">Нет ссылки</span>}
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                className={`rp-btn rp-btn--sm ${isFrozen ? "rp-btn--primary" : "rp-btn--outline"}`}
+                                onClick={() => setActive(item.id, isFrozen)}
+                              >
+                                {isFrozen ? "Разморозить" : "Заморозить"}
+                              </button>
+                            )}
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                </section>
-              )}
-            </>
+                </div>
+              </section>
+            ))
           )}
 
-        </div>
-      </div>
-    </div>
+          {userData?.expertAdjustments?.length > 0 && (
+            <section className="rp-card">
+              <div className="rp-card__head">
+                <h2 className="rp-card__title">Экспертные начисления</h2>
+                <span className="rp-badge rp-badge--active">{userData.expertAdjustments.length}</span>
+              </div>
+              <div className="rp-card__body">
+                <div className="rp-list">
+                  {userData.expertAdjustments.map((adj) => (
+                    <div key={adj.id} className="rp-list-card">
+                      <div className={`rp-list-card__icon ${adj.points > 0 ? "rp-icon--plus" : "rp-icon--minus"}`}>
+                        {adj.points > 0 ? `+${adj.points}` : adj.points}
+                      </div>
+                      <div className="rp-list-card__main">
+                        <div className="rp-list-card__title">{adj.expertName}</div>
+                        <div className="rp-list-card__sub">{adj.reason}</div>
+                      </div>
+                      <div className="rp-list-card__aside"><span className="rp-muted">{adj.createdAt}</span></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </Page>
   );
 }
 

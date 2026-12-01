@@ -57,3 +57,8 @@
   .rp-container { padding-top: var(--space-4); }
   .rp-page-head__title { font-size: 22px; line-height: 28px; }
 }
+
+.rp-page-head__text { flex: 1; min-width: 0; }
+.rp-page-head__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-left: auto; }
+@media (max-width: 496px) { .rp-page-head { flex-wrap: wrap; } .rp-page-head__actions { margin-left: 0; } }
+.rp-center { display: grid; place-items: center; min-height: 50vh; }

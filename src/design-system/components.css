@@ -486,3 +486,23 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-award__note { color: var(--warning-ink); font: 500 13px/18px var(--font-sans); }
 .rp-award__error { color: var(--danger-strong); font: 500 13px/18px var(--font-sans); }
 @media (max-width: 496px) { .rp-award__bottom { padding-left: 0; } }
+
+/* Misc shared bits used by migrated pages */
+.rp-muted-text { margin: 0; color: var(--ink-secondary); font: 400 15px/22px var(--font-sans); }
+.rp-user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3); }
+.rp-user-card { text-decoration: none; color: inherit; }
+.rp-section-link { text-decoration: none; color: inherit; }
+.rp-org-hero { display: flex; }
+.rp-completion { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; }
+.rp-completion__stats { flex: 1; min-width: 260px; }
+.rp-pie { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.rp-pie__hole { width: 82px; height: 82px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; color: var(--ink-strong); font: 800 20px/1 var(--font-sans); }
+.rp-actions-row { display: flex; justify-content: flex-end; gap: var(--space-3); flex-wrap: wrap; }
+.rp-accordion__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; padding: var(--space-4) var(--space-6); border: 0; background: transparent; cursor: pointer; text-align: left; color: inherit; }
+.rp-accordion__head:hover { background: var(--surface-subtle); }
+.rp-accordion__head:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: -2px; }
+.rp-accordion__chevron { flex-shrink: 0; color: var(--ink-muted); transition: transform .2s; }
+.rp-accordion__head[aria-expanded="true"] .rp-accordion__chevron { transform: rotate(180deg); }
+.rp-accordion__head[aria-expanded="true"] { border-bottom: 1px solid var(--border-soft); }
+.rp-icon--plus { background: var(--success-bg); color: var(--success); }
+.rp-icon--minus { background: var(--danger-bg-strong); color: var(--danger-strong); }

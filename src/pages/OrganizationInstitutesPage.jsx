@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import NavBar from "../components/NavBar";
+import { Link, useParams } from "react-router-dom";
+import { Page, Loading, Alert } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
-import "../css/Rating.css";
-import "../css/OrganizationPage.css";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 
 export default function OrganizationInstitutesPage() {
     const { id } = useParams();
-    const navigate = useNavigate();
     const orgId = useMemo(() => Number(id), [id]);
 
     const [org, setOrg] = useState(null);
@@ -66,102 +63,62 @@ export default function OrganizationInstitutesPage() {
     }, [org]);
 
     return (
-        <div className="home-content">
-            <header className="header">
-                <NavBar />
-            </header>
+        <Page
+            eyebrow={org ? `Рейтинг институтов · ${org.name}` : "Рейтинг институтов"}
+            title="Рейтинг институтов"
+            actions={<Link to={`/organization/${orgId}`} className="rp-btn rp-btn--outline rp-btn--sm">← Назад к организации</Link>}
+        >
+            <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
 
-            <main className="main max-main">
-                <div style={{ marginBottom: "16px" }}>
-                    <Link to={`/organization/${orgId}`} className="orgPage__back">
-                        ← Назад к организации
-                    </Link>
-                </div>
+            {loading && <Loading />}
+            {error && !loading && <Alert kind="error">{error}</Alert>}
 
-                {/* Заголовок с логотипом организации */}
-                {org && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "24px" }}>
-                        {photoUrl && (
-                            <img
-                                src={photoUrl}
-                                alt={org.name}
-                                style={{ width: "48px", height: "48px", objectFit: "contain", borderRadius: "8px" }}
-                            />
-                        )}
-                        <h2 className="title" style={{ margin: 0 }}>
-                            Рейтинг Институтов — {org.name}
-                        </h2>
-                    </div>
-                )}
-
-                {!org && !loading && (
-                    <h2 className="title">Рейтинг Институтов</h2>
-                )}
-
-                <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
-
-                {!loading && !error && (
-                    <div style={{ marginBottom: "12px", color: "#334155", fontSize: "14px", fontWeight: 600 }}>
-                        Показаны данные за учебный год: {selectedYearName}
-                    </div>
-                )}
-
-                {loading && (
-                    <div className="loading" style={{ textAlign: "center", padding: "40px" }}>
-                        Загрузка...
-                    </div>
-                )}
-
-                {error && !loading && (
-                    <div style={{ color: "red", textAlign: "center", padding: "20px" }}>{error}</div>
-                )}
-
-                {!loading && !error && (
-                    <div className="table-responsive">
-                        <table className="user-table">
+            {!loading && !error && (
+                <section className="rp-table-card">
+                    <header className="rp-table-card__head">
+                        <div>
+                            <h2 className="rp-table-card__title">Институты</h2>
+                            <div className="rp-table-card__meta">Учебный год: {selectedYearName} · {institutes.length} институтов</div>
+                        </div>
+                        {photoUrl && <img className="rp-page-head__logo" src={photoUrl} alt={org?.name ?? ""} />}
+                    </header>
+                    <div className="rp-table-wrap">
+                        <table className="rp-table">
                             <thead>
                                 <tr>
-                                    <th className="table-header">Позиция</th>
-                                    <th className="table-header">Название Института</th>
-                                    <th className="table-header">Сокращение</th>
-                                    <th className="table-header">Кол-во ППС</th>
-                                    <th className="table-header">Баллы экспертов</th>
-                                    <th className="table-header">Сумма баллов</th>
-                                    <th className="table-header">Средний балл</th>
+                                    <th style={{ width: 56 }}>№</th>
+                                    <th>Институт</th>
+                                    <th>Сокращение</th>
+                                    <th className="rp-num">Кол-во ППС</th>
+                                    <th className="rp-num">Баллы экспертов</th>
+                                    <th className="rp-num">Сумма баллов</th>
+                                    <th className="rp-num">Средний балл</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {institutes.map((inst, index) => (
-                                    <tr
-                                        key={inst.id}
-                                        className="table-row"
-                                        style={{ cursor: "pointer" }}
-                                        onClick={() => navigate(`/organization/${orgId}/institutes/${inst.id}/teachers`)}
-                                        title="Открыть преподавателей института"
-                                    >
-                                        <td className="table-data font-semibold text-center">{index + 1}</td>
-                                        <td className="table-data">{inst.name}</td>
-                                        <td className="table-data">{inst.reduction || "—"}</td>
-                                        <td className="table-data text-center">{inst.teacherTotal ?? 0}</td>
-                                        <td className="table-data text-center">{inst.expertPoints ?? 0}</td>
-                                        <td className="table-data font-bold text-center text-blue-600">{Number(inst.points ?? 0).toFixed(2)}</td>
-                                        <td className="table-data font-bold text-center text-blue-600">
-                                            {inst.teacherTotal > 0 ? (Number(inst.points ?? 0) / inst.teacherTotal).toFixed(2) : "0.00"}
+                                    <tr key={inst.id}>
+                                        <td>{index + 1}</td>
+                                        <td>
+                                            <Link className="rp-person__name" to={`/organization/${orgId}/institutes/${inst.id}/teachers`}>
+                                                {inst.name}
+                                            </Link>
                                         </td>
+                                        <td>{inst.reduction || "—"}</td>
+                                        <td className="rp-num">{inst.teacherTotal ?? 0}</td>
+                                        <td className="rp-num">{inst.expertPoints ?? 0}</td>
+                                        <td className="rp-num"><strong>{Number(inst.points ?? 0).toFixed(2)}</strong></td>
+                                        <td className="rp-num"><strong>{inst.teacherTotal > 0 ? (Number(inst.points ?? 0) / inst.teacherTotal).toFixed(2) : "0.00"}</strong></td>
                                     </tr>
                                 ))}
                                 {institutes.length === 0 && (
-                                    <tr>
-                                        <td colSpan="7" className="table-data text-center">
-                                            Нет данных — институтов в этой организации пока нет
-                                        </td>
-                                    </tr>
+                                    <tr><td colSpan="7" className="rp-muted-text">Нет данных — институтов в этой организации пока нет</td></tr>
                                 )}
                             </tbody>
                         </table>
                     </div>
-                )}
-            </main>
-        </div>
+                </section>
+            )}
+        </Page>
     );
 }
