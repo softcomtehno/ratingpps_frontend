@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api, { API_BASE_URL } from "../../services/api";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Page } from "../../components/ui";
 import { clearToken, getToken, setToken } from "../../services/auth";
@@ -16,8 +16,8 @@ function Authorization() {
     setToken(token);
     setIsLoggedIn(true);
 
-    axios
-      .get("/api/me", { headers: { Authorization: `Bearer ${token}` } })
+    api
+      .get("/api/me")
       .then((res) => {
         const t = res.data;
         if (!t.firstName || !t.position) navigate("/teacher/step2");
@@ -33,8 +33,7 @@ function Authorization() {
   };
 
   const googleLogin = () => {
-    const base = import.meta.env.VITE_API_URL || "https://api.pps.makalabox.com";
-    window.location.href = `${base}/api/auth/google`;
+    window.location.href = `${API_BASE_URL}/api/auth/google`;
   };
 
   return (
