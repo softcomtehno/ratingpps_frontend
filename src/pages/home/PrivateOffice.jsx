@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import NavBar from "../../components/NavBar";
 import StageNav from "../../components/StageNav";
 import api from "../../services/api";
+import { clearToken } from "../../services/auth";
 import useAuthToken from "../../hooks/useAuthToken";
 
 function PrivateOffice() {
@@ -323,6 +324,7 @@ function PrivateOffice() {
                 {profile.id && (
                   <Link to={`/user/${profile.id}`} className="rp-btn rp-btn--outline">Моя учётная запись</Link>
                 )}
+                <Link to="/Authorization" onClick={clearToken} className="rp-btn rp-btn--outline">Выйти</Link>
                 <button type="button" onClick={handleBack} className="rp-btn rp-btn--outline">Назад</button>
                 <button type="button" onClick={handleEdit} className="rp-btn rp-btn--primary">Редактировать</button>
               </div>

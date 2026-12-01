@@ -473,3 +473,16 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-institute-edit { flex-direction: column; align-items: stretch; gap: var(--space-4); padding: var(--space-4); }
 .rp-institute-edit:hover { background: var(--surface); border-color: var(--border); }
 .rp-institute-edit__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+/* Award row (pages/home/MyAnswersPage.jsx) */
+.rp-award { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+.rp-award.is-frozen { background: var(--warning-bg); border-color: var(--warning); }
+.rp-award.is-frozen:hover { background: var(--warning-bg); border-color: var(--warning); }
+.rp-award__top { display: flex; align-items: center; gap: var(--space-3); }
+.rp-award__bottom { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding-left: 52px; }
+.rp-award__input { flex: 1; min-width: 200px; }
+.rp-award__link { color: var(--link); font: 600 14px/20px var(--font-sans); text-decoration: none; }
+.rp-award__link:hover { text-decoration: underline; }
+.rp-award__note { color: var(--warning-ink); font: 500 13px/18px var(--font-sans); }
+.rp-award__error { color: var(--danger-strong); font: 500 13px/18px var(--font-sans); }
+@media (max-width: 496px) { .rp-award__bottom { padding-left: 0; } }

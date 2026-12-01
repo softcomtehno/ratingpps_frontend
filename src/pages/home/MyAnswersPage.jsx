@@ -3,11 +3,9 @@ import PropTypes from "prop-types";
 import api from '../../services/api';
 import NavBar from "../../components/NavBar";
 import StageNav from "../../components/StageNav";
-import AccountConf from "../../components/AccountConf";
 import YearSelector from "../../components/YearSelector";
 import useAuthToken from "../../hooks/useAuthToken";
 import { useYears } from "../../hooks/useYears";
-import "../../css/MyAnswers.css";
 
 // ─── Placeholder endpoints ─────────────────────────────────────────────────
 // PUT   /api/teacher/answers/{answerId}       body: { answerLink }
@@ -68,72 +66,82 @@ export default function MyAnswersPage() {
     const frozenCount = stages.reduce((sum, s) => sum + (s.answers?.filter((a) => !a.isActive).length ?? 0), 0);
 
     return (
-        <div className="private-office-contents">
-            <div className="header"><NavBar /></div>
+        <div className="rp-page rp-root">
+            <NavBar />
 
-            <div className="private-office__main">
-                <AccountConf />
-                <div className="office">
+            <main className="rp-container">
+                <header className="rp-page-head">
+                    <div>
+                        <p className="rp-page-head__eyebrow">Личный кабинет</p>
+                        <h1 className="rp-page-head__title">Мои награды</h1>
+                    </div>
+                </header>
+
+                <div className="rp-stack">
                     <StageNav />
 
-                    <div className="po-page">
-                        <h2 className="po-page-title">Мои награды</h2>
-                        <YearSelector
-                            years={years}
-                            selectedYear={selectedYear}
-                            onChange={setSelectedYear}
-                            loading={yearsLoading}
-                        />
-                        {!isCurrentYearSelected && (
-                            <div className="po-alert" style={{ marginBottom: "12px" }}>
-                                Просмотр архивного года: редактирование и удаление отключены.
+                    <YearSelector
+                        years={years}
+                        selectedYear={selectedYear}
+                        onChange={setSelectedYear}
+                        loading={yearsLoading}
+                    />
+
+                    {!isCurrentYearSelected && (
+                        <div className="rp-alert rp-alert--info" role="status">
+                            <div className="rp-alert__body">
+                                <span className="rp-alert__text">Просмотр архивного года: редактирование и удаление отключены.</span>
                             </div>
-                        )}
+                        </div>
+                    )}
 
-                        {!loading && !error && totalCount > 0 && (
-                            <div className="ma-summary">
-                                <div className="ma-summary__item">
-                                    <span className="ma-summary__val">{totalCount}</span>
-                                    <span className="ma-summary__label">Всего</span>
-                                </div>
-                                <div className="ma-summary__item">
-                                    <span className="ma-summary__val ma-summary__val--active">{totalCount - frozenCount}</span>
-                                    <span className="ma-summary__label">Активных</span>
-                                </div>
-                                <div className="ma-summary__item">
-                                    <span className="ma-summary__val ma-summary__val--frozen">{frozenCount}</span>
-                                    <span className="ma-summary__label">Заморожено</span>
-                                </div>
+                    {!loading && !error && totalCount > 0 && (
+                        <div className="rp-stats">
+                            <div className="rp-stat">
+                                <div className="rp-stat__label">Всего</div>
+                                <div className="rp-stat__value">{totalCount}</div>
                             </div>
-                        )}
-
-                        {loading && (
-                            <div className="po-loading">
-                                <div className="po-spinner" />
-                                <span>Загрузка наград...</span>
+                            <div className="rp-stat">
+                                <div className="rp-stat__label">Активных</div>
+                                <div className="rp-stat__value">{totalCount - frozenCount}</div>
                             </div>
-                        )}
-
-                        {error && !loading && <div className="po-alert po-alert--error">{error}</div>}
-
-                        {!loading && !error && stages.length === 0 && (
-                            <div className="ma-empty">
-                                <span className="ma-empty__icon">🏅</span>
-                                <p>Наград пока нет</p>
+                            <div className="rp-stat">
+                                <div className="rp-stat__label">Заморожено</div>
+                                <div className="rp-stat__value">{frozenCount}</div>
                             </div>
-                        )}
+                        </div>
+                    )}
 
-                        {!loading && !error && stages.map((stage) => (
-                            <section key={stage.stageId} className="ma-stage">
-                                <div className="ma-stage__header">
-                                    <h3 className="ma-stage__title">{stage.stageName}</h3>
-                                    <span className="ma-stage__badge">{stage.answers?.length ?? 0}</span>
-                                </div>
+                    {loading && (
+                        <div className="rp-card">
+                            <div className="rp-loading" role="status">
+                                <span className="rp-spinner" aria-hidden="true" />
+                                Загрузка наград…
+                            </div>
+                        </div>
+                    )}
 
+                    {error && !loading && (
+                        <div className="rp-alert rp-alert--error" role="alert">
+                            <div className="rp-alert__body"><span className="rp-alert__text">{error}</span></div>
+                        </div>
+                    )}
+
+                    {!loading && !error && stages.length === 0 && (
+                        <div className="rp-empty">Наград пока нет</div>
+                    )}
+
+                    {!loading && !error && stages.map((stage) => (
+                        <section key={stage.stageId} className="rp-card">
+                            <div className="rp-card__head">
+                                <h2 className="rp-card__title">{stage.stageName}</h2>
+                                <span className="rp-badge rp-badge--brand">{stage.answers?.length ?? 0}</span>
+                            </div>
+                            <div className="rp-card__body">
                                 {(!stage.answers || stage.answers.length === 0) ? (
-                                    <p className="ma-stage__empty">Нет наград в этом этапе</p>
+                                    <div className="rp-empty">Нет наград в этом этапе</div>
                                 ) : (
-                                    <div className="ma-list">
+                                    <div className="rp-list">
                                         {stage.answers.map((award, idx) => (
                                             <AwardRow
                                                 key={award.answerId}
@@ -147,11 +155,11 @@ export default function MyAnswersPage() {
                                         ))}
                                     </div>
                                 )}
-                            </section>
-                        ))}
-                    </div>
+                            </div>
+                        </section>
+                    ))}
                 </div>
-            </div>
+            </main>
         </div>
     );
 }
@@ -179,46 +187,46 @@ function AwardRow({ award, index, frozen, readOnly, onSaveLink, onDelete }) {
     };
 
     return (
-        <div className={`ma-row${frozen ? " ma-row--frozen" : ""}`}>
-
-            {/* ─── Верхняя строка: номер + название + статус + удалить ─── */}
-            <div className="ma-row__top">
-                <div className="ma-row__num">{index}</div>
-
-                <div className="ma-row__name">{award.answerName}</div>
-
-                <div className="ma-row__topright">
-                    {frozen
-                        ? <span className="ma-row__freeze">❄️ Заморожена</span>
-                        : <span className="ma-row__active">✓ Активна</span>
-                    }
+        <div className={`rp-list-card rp-award${frozen ? " is-frozen" : ""}`}>
+            <div className="rp-award__top">
+                <div className="rp-list-card__icon">{index}</div>
+                <div className="rp-list-card__main">
+                    <div className="rp-list-card__title">{award.answerName}</div>
+                </div>
+                <div className="rp-list-card__aside">
+                    <span className={`rp-badge ${frozen ? "rp-badge--warning" : "rp-badge--active"}`}>
+                        {frozen ? "Заморожена" : "Активна"}
+                    </span>
                     <button
-                        className={`ma-btn ${confirmDelete ? "ma-btn--confirm" : "ma-btn--delete"}`}
+                        type="button"
+                        className={`rp-btn rp-btn--sm ${confirmDelete ? "rp-btn--danger" : "rp-btn--danger-soft"}`}
                         onClick={handleDelete}
                         disabled={busy || readOnly}
-                        title={confirmDelete ? "Нажмите ещё раз" : "Удалить"}
+                        aria-label={confirmDelete ? "Подтвердить удаление" : "Удалить награду"}
                         onBlur={() => setConfirmDelete(false)}
                     >
-                        {confirmDelete ? "⚠️ Подтвердить" : "✕"}
+                        {confirmDelete ? "Подтвердить" : "Удалить"}
                     </button>
                 </div>
             </div>
 
-            {/* ─── Нижняя строка: ссылка + кнопки ─── */}
-            <div className="ma-row__bottom">
+            <div className="rp-award__bottom">
                 {editing ? (
                     <>
                         <input
-                            className="ma-row__input"
+                            className="rp-input rp-input--sm rp-award__input"
                             value={linkValue}
                             onChange={(e) => setLinkValue(e.target.value)}
                             placeholder="https://..."
+                            aria-label="Ссылка на документ"
                             autoFocus
                         />
-                        <button className="ma-btn ma-btn--save" onClick={handleSave} disabled={busy}>
-                            {busy ? "…" : "✓ Сохранить"}
+                        <button type="button" className="rp-btn rp-btn--sm rp-btn--primary" onClick={handleSave} disabled={busy} aria-busy={busy}>
+                            {busy ? "Сохранение…" : "Сохранить"}
                         </button>
-                        <button className="ma-btn ma-btn--cancel"
+                        <button
+                            type="button"
+                            className="rp-btn rp-btn--sm rp-btn--outline"
                             onClick={() => { setEditing(false); setLinkValue(award.answerLink || ""); }}
                             disabled={busy}
                         >
@@ -228,20 +236,19 @@ function AwardRow({ award, index, frozen, readOnly, onSaveLink, onDelete }) {
                 ) : (
                     <>
                         {award.answerLink
-                            ? <a href={award.answerLink} target="_blank" rel="noopener noreferrer" className="ma-row__link">↗ Документ</a>
-                            : <span className="ma-row__no-link">нет ссылки</span>
+                            ? <a href={award.answerLink} target="_blank" rel="noopener noreferrer" className="rp-award__link">Открыть документ ↗</a>
+                            : <span className="rp-muted">Нет ссылки</span>
                         }
-                        <button className="ma-btn ma-btn--edit" onClick={() => { setEditing(true); setRowError(null); }} disabled={readOnly}>
-                            ✎ Изменить ссылку
+                        <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => { setEditing(true); setRowError(null); }} disabled={readOnly}>
+                            Изменить ссылку
                         </button>
                         {frozen && (
-                            <span className="ma-row__no-link">Заморожена администратором — исправьте ссылку</span>
+                            <span className="rp-award__note">Заморожена администратором — исправьте ссылку</span>
                         )}
                     </>
                 )}
-                {rowError && <span className="ma-row__error">{rowError}</span>}
+                {rowError && <span className="rp-award__error" role="alert">{rowError}</span>}
             </div>
-
         </div>
     );
 }
