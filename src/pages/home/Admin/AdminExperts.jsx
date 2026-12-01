@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
-import NavBar from "../../../components/NavBar";
+import { AdminPage, Alert, Loading, Empty, Modal, Field, Select, ConfirmButton } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
-import "../../../css/AdminDirectors.css"; // Reusing the same styling for consistency
 
 export default function AdminExperts() {
     const token = useAuthToken();
@@ -21,6 +20,7 @@ export default function AdminExperts() {
     const [showAdjustmentsPanel, setShowAdjustmentsPanel] = useState(false);
     const [allAdjustments, setAllAdjustments] = useState([]);
     const [loadingAdjustments, setLoadingAdjustments] = useState(false);
+    const [message, setMessage] = useState(null);
 
     const fetchExperts = useCallback(() => {
         setLoadingExperts(true);
@@ -41,7 +41,7 @@ export default function AdminExperts() {
     useEffect(() => {
         fetchExperts();
         // Load teachers for the selection
-        api.get("/api/teacher")
+        api.get("/api/teacher/")
             .then((res) => setTeachers(Array.isArray(res.data) ? res.data : []))
             .catch((err) => console.error(err));
     }, [fetchExperts]);
@@ -70,12 +70,11 @@ export default function AdminExperts() {
     };
 
     const handleDeleteExpert = async (id) => {
-        if (!window.confirm("Удалить этого эксперта?")) return;
         try {
             await api.delete(`/api/admin/experts/${id}`, { headers: { Authorization: `Bearer ${token}` } });
             setExperts(experts.filter(e => e.id !== id));
         } catch (err) {
-            alert("Ошибка при удалении");
+            setMessage("Ошибка при удалении");
         }
     };
 
@@ -84,100 +83,98 @@ export default function AdminExperts() {
             const res = await api.post(`/api/admin/experts/adjustments/${id}/toggle`, {}, { headers: { Authorization: `Bearer ${token}` } });
             setAllAdjustments(prev => prev.map(a => a.id === id ? { ...a, isActive: res.data.isActive } : a));
         } catch (err) {
-            alert("Ошибка при изменении статуса");
+            setMessage("Ошибка при изменении статуса");
         }
     };
 
+    const closeAdd = () => setShowAddModal(false);
+
     return (
-        <div className="ad-root">
-            <div className="header"><NavBar /></div>
-            <div className="ad-container">
-                <div className="ad-header">
-                    <div className="ad-header__left">
-                        <h1 className="ad-title">
-                            <span className="ad-title__icon">👮‍♂️</span>
-                            Управление экспертами
-                        </h1>
-                        <p className="ad-subtitle">Назначение ролей и модерация бонусных баллов</p>
-                    </div>
-                    <div style={{display: 'flex', gap: '10px'}}>
-                        <button
-                            className="ad-btn ad-btn--main"
-                            onClick={() => {
-                                const nextOpenState = !showAdjustmentsPanel;
-                                setShowAdjustmentsPanel(nextOpenState);
-                                if (nextOpenState) fetchAdjustments();
-                            }}
-                        >
-                            {showAdjustmentsPanel ? "📉 Скрыть начисления" : "📊 Все начисления"}
-                        </button>
-                        <button className="ad-btn ad-btn--main" onClick={() => setShowAddModal(true)} style={{background: '#22c55e'}}>
-                            + Добавить эксперта
-                        </button>
-                    </div>
-                </div>
+        <AdminPage
+            title="Эксперты"
+            eyebrow="Назначение ролей и модерация бонусных баллов"
+            actions={
+                <>
+                    <button
+                        type="button"
+                        className="rp-btn rp-btn--outline rp-btn--sm"
+                        aria-pressed={showAdjustmentsPanel}
+                        onClick={() => {
+                            const next = !showAdjustmentsPanel;
+                            setShowAdjustmentsPanel(next);
+                            if (next) fetchAdjustments();
+                        }}
+                    >
+                        {showAdjustmentsPanel ? "Скрыть начисления" : "Все начисления"}
+                    </button>
+                    <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={() => setShowAddModal(true)}>+ Добавить эксперта</button>
+                </>
+            }
+        >
+            {message && <Alert kind="error" onClose={() => setMessage(null)}>{message}</Alert>}
 
-                {loadingExperts ? (
-                    <div className="ad-empty"><p>Загрузка...</p></div>
-                ) : experts.length === 0 ? (
-                    <div className="ad-empty"><p>Эксперты пока не назначены</p></div>
-                ) : (
-                    <div className="ad-institutes">
-                        <div className="ad-card" style={{padding: '20px'}}>
-                            <div className="ad-directors-list">
-                                {experts.map(e => (
-                                    <div key={e.id} className="ad-director-row">
-                                        <div className="ad-director-row__info">
-                                            <span className="ad-director-row__avatar">{e.fullName[0]}</span>
-                                            <div>
-                                                <p className="ad-director-row__name">{e.fullName}</p>
-                                                <p className="ad-director-row__email" style={{color: '#16a34a', fontWeight: 'bold'}}>{e.jobTitle}</p>
-                                            </div>
-                                        </div>
-                                        <button className="ad-btn ad-btn--delete" onClick={() => handleDeleteExpert(e.id)}>Удалить</button>
+            {loadingExperts ? (
+                <Loading />
+            ) : experts.length === 0 ? (
+                <Empty>Эксперты пока не назначены</Empty>
+            ) : (
+                <section className="rp-card">
+                    <div className="rp-card__body">
+                        <div className="rp-list">
+                            {experts.map((e) => (
+                                <div key={e.id} className="rp-list-card">
+                                    <div className="rp-list-card__icon">{e.fullName[0]}</div>
+                                    <div className="rp-list-card__main">
+                                        <div className="rp-list-card__title">{e.fullName}</div>
+                                        <div className="rp-list-card__sub">{e.jobTitle}</div>
                                     </div>
-                                ))}
-                            </div>
+                                    <div className="rp-list-card__aside">
+                                        <ConfirmButton label="Удалить" onConfirm={() => handleDeleteExpert(e.id)} />
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
-                )}
+                </section>
+            )}
 
-                {showAdjustmentsPanel && (
-                    <section className="ad-adjustments">
-                        <div className="ad-adjustments__header">
-                            <h2 className="ad-adjustments__title">История всех начислений</h2>
-                        </div>
-                        {loadingAdjustments ? (
-                            <div className="ad-empty"><p>Загрузка...</p></div>
-                        ) : allAdjustments.length === 0 ? (
-                            <div className="ad-empty"><p>Истории начислений пока нет</p></div>
+            {showAdjustmentsPanel && (
+                loadingAdjustments ? (
+                    <Loading />
+                ) : (
+                    <section className="rp-table-card">
+                        <header className="rp-table-card__head">
+                            <h2 className="rp-table-card__title">История всех начислений</h2>
+                            <span className="rp-table-card__meta">{allAdjustments.length} записей</span>
+                        </header>
+                        {allAdjustments.length === 0 ? (
+                            <div className="rp-card__body"><Empty>Истории начислений пока нет</Empty></div>
                         ) : (
-                            <div className="ad-adjustments__table-wrap">
-                                <table className="ad-adjustments__table">
+                            <div className="rp-table-wrap">
+                                <table className="rp-table">
                                     <thead>
                                         <tr>
                                             <th>Эксперт</th>
-                                            <th>Кому/Куда</th>
-                                            <th>Баллы</th>
+                                            <th>Кому / куда</th>
+                                            <th className="rp-num">Баллы</th>
                                             <th>Причина</th>
                                             <th>Статус</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {allAdjustments.map(a => (
-                                            <tr key={a.id} className={a.isActive ? "" : "ad-adjustments__row--inactive"}>
+                                        {allAdjustments.map((a) => (
+                                            <tr key={a.id}>
                                                 <td>{a.expertName}</td>
                                                 <td>{a.targetName}</td>
-                                                <td className={a.points > 0 ? "ad-adjustments__points--plus" : "ad-adjustments__points--minus"}>
-                                                    {a.points > 0 ? `+${a.points}` : a.points}
+                                                <td className="rp-num">
+                                                    <span className={`rp-badge ${a.points > 0 ? "rp-badge--active" : "rp-badge--danger"}`}>
+                                                        {a.points > 0 ? `+${a.points}` : a.points}
+                                                    </span>
                                                 </td>
                                                 <td>{a.reason}</td>
                                                 <td>
-                                                    <button
-                                                        onClick={() => toggleAdjustmentStatus(a.id)}
-                                                        className={`ad-adjustments__status-btn ${a.isActive ? "ad-adjustments__status-btn--freeze" : "ad-adjustments__status-btn--unfreeze"}`}
-                                                    >
-                                                        {a.isActive ? 'Заморозить' : 'Разморозить'}
+                                                    <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => toggleAdjustmentStatus(a.id)}>
+                                                        {a.isActive ? "Заморозить" : "Разморозить"}
                                                     </button>
                                                 </td>
                                             </tr>
@@ -187,37 +184,34 @@ export default function AdminExperts() {
                             </div>
                         )}
                     </section>
-                )}
-            </div>
-
-            {/* Add Expert Modal */}
-            {showAddModal && (
-                <div className="ad-overlay" onClick={() => setShowAddModal(false)}>
-                    <div className="ad-modal" onClick={e => e.stopPropagation()}>
-                        <div className="ad-modal__header">
-                            <h3 className="ad-modal__title">Новый эксперт</h3>
-                            <button className="ad-modal__close" onClick={() => setShowAddModal(false)}>✕</button>
-                        </div>
-                        <div className="ad-modal__body">
-                            <label className="ad-label" htmlFor="expert-teacher-select">Выберите преподавателя</label>
-                            <select id="expert-teacher-select" name="teacherId" className="ad-select" value={selectedTeacherId} onChange={e => setSelectedTeacherId(e.target.value)}>
-                                <option value="">— Выбрать —</option>
-                                {teachers.map(t => <option key={t.teacherId} value={t.teacherId}>{t.name}</option>)}
-                            </select>
-                            <label className="ad-label" style={{marginTop: '15px'}} htmlFor="expert-job-title">Название роли (например: Библиотекарь)</label>
-                            <input id="expert-job-title" name="jobTitle" className="ad-select" type="text" value={jobTitle} onChange={e => setJobTitle(e.target.value)} placeholder="Библиотекарь" />
-                            {addError && <div className="ad-alert ad-alert--error">{addError}</div>}
-                        </div>
-                        <div className="ad-modal__footer">
-                            <button className="ad-btn ad-btn--cancel" onClick={() => setShowAddModal(false)}>Отмена</button>
-                            <button className="ad-btn ad-btn--confirm" onClick={handleAddExpert} disabled={addLoading}>
-                                {addLoading ? "..." : "Добавить"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                )
             )}
 
-        </div>
+            {showAddModal && (
+                <Modal
+                    title="Новый эксперт"
+                    onClose={closeAdd}
+                    footer={
+                        <>
+                            <button type="button" className="rp-btn rp-btn--outline" onClick={closeAdd}>Отмена</button>
+                            <button type="button" className="rp-btn rp-btn--primary" onClick={handleAddExpert} disabled={addLoading} aria-busy={addLoading}>
+                                {addLoading ? "Добавление…" : "Добавить"}
+                            </button>
+                        </>
+                    }
+                >
+                    <Field label="Преподаватель" id="expert-teacher-select">
+                        <Select id="expert-teacher-select" name="teacherId" value={selectedTeacherId} onChange={(e) => setSelectedTeacherId(e.target.value)}>
+                            <option value="">— Выбрать —</option>
+                            {teachers.map((t) => <option key={t.teacherId} value={t.teacherId}>{t.name}</option>)}
+                        </Select>
+                    </Field>
+                    <Field label="Название роли" id="expert-job-title" hint="Например: Библиотекарь">
+                        <input id="expert-job-title" name="jobTitle" className="rp-input" type="text" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} placeholder="Библиотекарь" />
+                    </Field>
+                    {addError && <Alert kind="error">{addError}</Alert>}
+                </Modal>
+            )}
+        </AdminPage>
     );
 }

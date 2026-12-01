@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
-import NavBar from "../../../components/NavBar";
+import { AdminPage, Alert, Loading, Empty, Modal, Field, Select, ConfirmButton } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
-import "../../../css/AdminDirectors.css";
 
 export default function AdminDirectors() {
     const token = useAuthToken();
@@ -43,13 +42,13 @@ export default function AdminDirectors() {
 
         // Load all institutes for the modal dropdown
         api
-            .get("/api/institute")
+            .get("/api/institute/")
             .then((res) => setInstitutes(Array.isArray(res.data) ? res.data : []))
             .catch((err) => console.error(err));
 
         // Load teachers
         api
-            .get("/api/teacher")
+            .get("/api/teacher/")
             .then((res) => setTeachers(Array.isArray(res.data) ? res.data : []))
             .catch((err) => console.error(err));
     }, [fetchDirectors]);
@@ -121,7 +120,6 @@ export default function AdminDirectors() {
     };
 
     const handleDelete = async (directorId) => {
-        if (!window.confirm("Удалить директора?")) return;
         setDeletingId(directorId);
         setDeleteError("");
         try {
@@ -143,178 +141,84 @@ export default function AdminDirectors() {
     };
 
     return (
-        <div className="ad-root">
-            <div className="header">
-                <NavBar />
-            </div>
+        <AdminPage
+            title="Директора институтов"
+            eyebrow="Управление директорами по каждому институту"
+            actions={<button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={() => openAddModal()}>+ Назначить директора</button>}
+        >
+            {deleteError && <Alert kind="error" onClose={() => setDeleteError("")}>{deleteError}</Alert>}
 
-            <div className="ad-container">
-                <div className="ad-header">
-                    <div className="ad-header__left">
-                        <h1 className="ad-title">
-                            <span className="ad-title__icon">🎓</span>
-                            Директора институтов
-                        </h1>
-                        <p className="ad-subtitle">
-                            Управление директорами по каждому институту
-                        </p>
-                    </div>
-                    <button
-                        className="ad-btn ad-btn--main"
-                        onClick={() => openAddModal()}
-                    >
-                        + Назначить директора
-                    </button>
-                </div>
-
-                {deleteError && (
-                    <div className="ad-alert ad-alert--error">✗ {deleteError}</div>
-                )}
-
-                {loadingDirectors ? (
-                    <div className="ad-empty">
-                        <span className="ad-empty__icon">⏳</span>
-                        <p>Загрузка...</p>
-                    </div>
-                ) : instituteGroups.length === 0 ? (
-                    <div className="ad-empty">
-                        <span className="ad-empty__icon">📋</span>
-                        <p>Директора не найдены</p>
-                    </div>
-                ) : (
-                    <div className="ad-institutes">
-                        {instituteGroups.map((inst) => (
-                            <div key={inst.id} className="ad-card">
-                                <div className="ad-card__header">
-                                    <div>
-                                        <h2 className="ad-card__title">{inst.name}</h2>
-                                        <span className="ad-card__count">
-                                            {inst.directors.length}{" "}
-                                            {inst.directors.length === 1 ? "директор" : "директора"}
-                                        </span>
-                                    </div>
-                                    <button
-                                        className="ad-btn ad-btn--add"
-                                        onClick={() => openAddModal(inst.id)}
-                                    >
-                                        + Добавить директора
-                                    </button>
-                                </div>
-
-                                <div className="ad-directors-list">
-                                    {inst.directors.map((d) => {
-                                        const dId = d.directorId ?? d.id;
-                                        return (
-                                            <div key={dId} className="ad-director-row">
-                                                <div className="ad-director-row__info">
-                                                    <span className="ad-director-row__avatar">
-                                                        {(d.name ?? "?")[0].toUpperCase()}
-                                                    </span>
-                                                    <div>
-                                                        <p className="ad-director-row__name">
-                                                            {d.name ?? "—"}
-                                                        </p>
-                                                        {d.email && (
-                                                            <p className="ad-director-row__email">
-                                                                {d.email}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                <button
-                                                    className="ad-btn ad-btn--delete"
-                                                    disabled={deletingId === dId}
-                                                    onClick={() => handleDelete(dId)}
-                                                >
-                                                    {deletingId === dId ? "..." : "Удалить"}
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+            {loadingDirectors ? (
+                <Loading />
+            ) : instituteGroups.length === 0 ? (
+                <Empty>Директора не найдены</Empty>
+            ) : (
+                instituteGroups.map((inst) => (
+                    <section key={inst.id} className="rp-card">
+                        <div className="rp-card__head">
+                            <div>
+                                <h2 className="rp-card__title">{inst.name}</h2>
+                                <p className="rp-card__sub">
+                                    {inst.directors.length} {inst.directors.length === 1 ? "директор" : "директора"}
+                                </p>
                             </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-
-            {/* ── Add Director Modal ── */}
-            {showModal && (
-                <div className="ad-overlay" onClick={closeModal}>
-                    <div
-                        className="ad-modal"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="ad-modal__header">
-                            <h3 className="ad-modal__title">Назначить директора</h3>
-                            <button className="ad-modal__close" onClick={closeModal}>
-                                ✕
-                            </button>
+                            <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openAddModal(inst.id)}>+ Добавить директора</button>
                         </div>
-
-                        <div className="ad-modal__body">
-                            <label className="ad-label" htmlFor="ad-inst-select">Институт</label>
-                            <select
-                                id="ad-inst-select"
-                                className="ad-select"
-                                value={selectedInstituteId}
-                                onChange={(e) => setSelectedInstituteId(e.target.value)}
-                            >
-                                <option value="">— Выберите институт —</option>
-                                {institutes.map((inst) => {
-                                    const instId = inst.instituteId ?? inst.id;
+                        <div className="rp-card__body">
+                            <div className="rp-list">
+                                {inst.directors.map((d) => {
+                                    const dId = d.directorId ?? d.id;
                                     return (
-                                        <option key={instId} value={instId}>
-                                            {inst.name}
-                                        </option>
+                                        <div key={dId} className="rp-list-card">
+                                            <div className="rp-list-card__icon">{(d.name ?? "?")[0].toUpperCase()}</div>
+                                            <div className="rp-list-card__main">
+                                                <div className="rp-list-card__title">{d.name ?? "—"}</div>
+                                                {d.email && <div className="rp-list-card__sub">{d.email}</div>}
+                                            </div>
+                                            <div className="rp-list-card__aside">
+                                                <ConfirmButton label="Удалить" busy={deletingId === dId} onConfirm={() => handleDelete(dId)} />
+                                            </div>
+                                        </div>
                                     );
                                 })}
-                            </select>
-
-                            <label className="ad-label" style={{ marginTop: "16px" }} htmlFor="ad-teacher-select">
-                                Преподаватель
-                            </label>
-                            <select
-                                id="ad-teacher-select"
-                                className="ad-select"
-                                value={selectedTeacherId}
-                                onChange={(e) => setSelectedTeacherId(e.target.value)}
-                            >
-                                <option value="">— Выберите преподавателя —</option>
-                                {teachers.map((t) => (
-                                    <option key={t.teacherId} value={t.teacherId}>
-                                        {t.name}
-                                    </option>
-                                ))}
-                            </select>
-
-                            {addError && (
-                                <div className="ad-alert ad-alert--error">{addError}</div>
-                            )}
-                            {addSuccess && (
-                                <div className="ad-alert ad-alert--success">{addSuccess}</div>
-                            )}
+                            </div>
                         </div>
-
-                        <div className="ad-modal__footer">
-                            <button
-                                className="ad-btn ad-btn--cancel"
-                                onClick={closeModal}
-                                disabled={addLoading}
-                            >
-                                Отмена
-                            </button>
-                            <button
-                                className="ad-btn ad-btn--confirm"
-                                onClick={handleAddDirector}
-                                disabled={addLoading}
-                            >
-                                {addLoading ? "Добавление..." : "Назначить"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                    </section>
+                ))
             )}
-        </div>
+
+            {showModal && (
+                <Modal
+                    title="Назначить директора"
+                    onClose={closeModal}
+                    footer={
+                        <>
+                            <button type="button" className="rp-btn rp-btn--outline" onClick={closeModal} disabled={addLoading}>Отмена</button>
+                            <button type="button" className="rp-btn rp-btn--primary" onClick={handleAddDirector} disabled={addLoading} aria-busy={addLoading}>
+                                {addLoading ? "Добавление…" : "Назначить"}
+                            </button>
+                        </>
+                    }
+                >
+                    <Field label="Институт" id="ad-inst-select">
+                        <Select id="ad-inst-select" value={selectedInstituteId} onChange={(e) => setSelectedInstituteId(e.target.value)}>
+                            <option value="">— Выберите институт —</option>
+                            {institutes.map((inst) => {
+                                const instId = inst.instituteId ?? inst.id;
+                                return <option key={instId} value={instId}>{inst.name}</option>;
+                            })}
+                        </Select>
+                    </Field>
+                    <Field label="Преподаватель" id="ad-teacher-select">
+                        <Select id="ad-teacher-select" value={selectedTeacherId} onChange={(e) => setSelectedTeacherId(e.target.value)}>
+                            <option value="">— Выберите преподавателя —</option>
+                            {teachers.map((t) => <option key={t.teacherId} value={t.teacherId}>{t.name}</option>)}
+                        </Select>
+                    </Field>
+                    {addError && <Alert kind="error">{addError}</Alert>}
+                    {addSuccess && <Alert kind="success">{addSuccess}</Alert>}
+                </Modal>
+            )}
+        </AdminPage>
     );
 }

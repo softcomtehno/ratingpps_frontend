@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import NavBar from "../components/NavBar";
+import { Page, Loading, Alert, Select, Field } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
@@ -9,7 +9,7 @@ export default function OrganizationAwardTeachersPage() {
   const { id } = useParams();
   const orgId = Number(id);
 
-  const { years, selectedYear, setSelectedYear, loading: yearsLoading } = useYears();
+  const { years, selectedYear, setSelectedYear, loading: yearsLoading } = useYears(orgId);
   const selectedYearId = selectedYear?.id ?? selectedYear?.yearId ?? null;
   const selectedYearName = selectedYear?.name ?? selectedYear?.yearName ?? "Не выбран";
 
@@ -28,10 +28,13 @@ export default function OrganizationAwardTeachersPage() {
       try {
         const [orgRes, questionsRes] = await Promise.all([
           api.get(`/api/organizations/${orgId}`),
-          api.get("/api/rating/question/get/awards"),
+          // Asks for this organization's questions rather than a stage the
+          // backend picked: the page is about the organization in the URL, and
+          // the stage it used to be pinned to was the wrong one anyway.
+          api.get(`/api/rating/organization/${orgId}/questions`),
         ]);
         if (cancelled) return;
-        const awardsData = questionsRes.data?.awards ?? [];
+        const awardsData = (questionsRes.data?.questions ?? []).map(q => q.question);
         setOrg(orgRes.data);
         setAwards(awardsData);
         if (awardsData.length > 0) {
@@ -54,7 +57,10 @@ export default function OrganizationAwardTeachersPage() {
     () => awards.find((a) => Number(a.id) === Number(selectedTitleId)) ?? null,
     [awards, selectedTitleId]
   );
-  const subtitleOptions = selectedTitle?.subtitle ?? [];
+  const subtitleOptions = useMemo(
+    () => selectedTitle?.subtitle ?? [],
+    [selectedTitle]
+  );
 
   useEffect(() => {
     if (!selectedTitle) return;
@@ -86,85 +92,64 @@ export default function OrganizationAwardTeachersPage() {
   }, [orgId, selectedTitleId, selectedSubId, selectedYearId, yearsLoading]);
 
   return (
-    <div className="home-content">
-      <header className="header"><NavBar /></header>
-      <main className="main max-main">
-        <div style={{ marginBottom: 14 }}>
-          <Link to={`/organization/${orgId}`} className="orgPage__back">← Назад к организации</Link>
-        </div>
+    <Page
+      eyebrow={`Данные за учебный год: ${selectedYearName}`}
+      title={`Рейтинг по награде${org?.name ? ` — ${org.name}` : ""}`}
+      actions={<Link to={`/organization/${orgId}`} className="rp-btn rp-btn--outline rp-btn--sm">← Назад к организации</Link>}
+    >
+      <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
 
-        <h2 className="title" style={{ marginBottom: 8 }}>
-          Рейтинг преподавателей по награде {org?.name ? `— ${org.name}` : ""}
-        </h2>
-        <div style={{ color: "#475569", fontWeight: 600, marginBottom: 12 }}>
-          Данные за учебный год: {selectedYearName}
-        </div>
+      <div className="rp-form-grid">
+        <Field label="Награда" id="aw-title">
+          <Select id="aw-title" value={selectedTitleId ?? ""} onChange={(e) => setSelectedTitleId(Number(e.target.value))}>
+            {awards.map((award) => (<option key={award.id} value={award.id}>{award.name}</option>))}
+          </Select>
+        </Field>
+        <Field label="Уточнение" id="aw-sub">
+          <Select id="aw-sub" value={selectedSubId ?? ""} onChange={(e) => setSelectedSubId(Number(e.target.value))}>
+            {subtitleOptions.map((sub) => (<option key={sub.id} value={sub.id}>{sub.name}</option>))}
+          </Select>
+        </Field>
+      </div>
 
-        <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
+      {loading && <Loading />}
+      {error && !loading && <Alert kind="error">{error}</Alert>}
 
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-          <select
-            className="ad-select"
-            value={selectedTitleId ?? ""}
-            onChange={(e) => setSelectedTitleId(Number(e.target.value))}
-            style={{ maxWidth: 420 }}
-          >
-            {awards.map((award) => (
-              <option key={award.id} value={award.id}>{award.name}</option>
-            ))}
-          </select>
-
-          <select
-            className="ad-select"
-            value={selectedSubId ?? ""}
-            onChange={(e) => setSelectedSubId(Number(e.target.value))}
-            style={{ maxWidth: 500 }}
-          >
-            {subtitleOptions.map((sub) => (
-              <option key={sub.id} value={sub.id}>{sub.name}</option>
-            ))}
-          </select>
-        </div>
-
-        {loading && <div className="loading" style={{ textAlign: "center", padding: 32 }}>Загрузка...</div>}
-        {error && !loading && <div style={{ color: "#b91c1c", textAlign: "center", padding: 20 }}>{error}</div>}
-
-        {!loading && !error && (
-          <div className="table-responsive">
-            <table className="user-table">
+      {!loading && !error && (
+        <section className="rp-table-card">
+          <header className="rp-table-card__head">
+            <h2 className="rp-table-card__title">Преподаватели с наградой</h2>
+            <span className="rp-table-card__meta">{rows.length} человек</span>
+          </header>
+          <div className="rp-table-wrap">
+            <table className="rp-table">
               <thead>
                 <tr>
-                  <th className="table-header">#</th>
-                  <th className="table-header">Преподаватель</th>
-                  <th className="table-header">Институт</th>
-                  <th className="table-header">Баллы по награде</th>
+                  <th style={{ width: 56 }}>№</th>
+                  <th>Преподаватель</th>
+                  <th>Институт</th>
+                  <th className="rp-num">Баллы по награде</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
-                  <tr key={`${row.teacherId}-${idx}`} className="table-row">
-                    <td className="table-data text-center">{idx + 1}</td>
-                    <td className="table-data">
-                      <Link to={`/user/${row.teacherId}${selectedYearId ? `?yearId=${selectedYearId}` : ""}`} style={{ color: "#0f172a", textDecoration: "none", fontWeight: 600 }}>
-                        {row.name}
-                      </Link>
+                  <tr key={`${row.teacherId}-${idx}`}>
+                    <td>{idx + 1}</td>
+                    <td>
+                      <Link className="rp-person__name" to={`/user/${row.teacherId}?orgId=${orgId}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`}>{row.name}</Link>
                     </td>
-                    <td className="table-data">{row.institute}</td>
-                    <td className="table-data text-center" style={{ fontWeight: 700, color: "#166534" }}>
-                      {Number(row.point ?? 0).toFixed(2)}
-                    </td>
+                    <td>{row.institute}</td>
+                    <td className="rp-num"><strong>{Number(row.point ?? 0).toFixed(2)}</strong></td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr>
-                    <td colSpan="4" className="table-data text-center">Нет преподавателей с этой наградой в выбранном году</td>
-                  </tr>
+                  <tr><td colSpan="4" className="rp-muted-text">Нет преподавателей с этой наградой в выбранном году</td></tr>
                 )}
               </tbody>
             </table>
           </div>
-        )}
-      </main>
-    </div>
+        </section>
+      )}
+    </Page>
   );
 }

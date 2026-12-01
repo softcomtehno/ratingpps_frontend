@@ -1,17 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
 import api from '../../services/api';
-import NavBar from "../../components/NavBar";
+import { Page, Loading, Alert, Empty, Accordion } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
-import AccountConf from "../../components/AccountConf";
-import useAuthToken from "../../hooks/useAuthToken";
-import "../../css/DirectorOffice.css";
-import "../../css/PrivateOfficeNew.css";
-import "../../css/Awards.css";
 
 export default function DirectorAnswersPage() {
-    const token = useAuthToken();
-    const headers = { Authorization: `Bearer ${token}` };
-
     const [questions, setQuestions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -26,7 +18,7 @@ export default function DirectorAnswersPage() {
 
     useEffect(() => {
         let mounted = true;
-        api.get("/api/director/institute/answers", { headers })
+        api.get("/api/director/institute/answers")
             .then((res) => {
                 if (!mounted) return;
                 const data = Array.isArray(res.data) ? res.data : [];
@@ -34,7 +26,6 @@ export default function DirectorAnswersPage() {
                 const seen = new Set();
                 const unique = [];
                 data.forEach(q => {
-                    const sid = q.subtitleId ?? q.id; // may not have subtitleId
                     if (!seen.has(q.subtitleName)) {
                         seen.add(q.subtitleName);
                         unique.push(q);
@@ -66,7 +57,7 @@ export default function DirectorAnswersPage() {
             await api.post("/api/director/institute/answers", {
                 subtitleId: q.subtitleId,
                 answerLink: link
-            }, { headers });
+            });
 
             setStatus(prev => ({ ...prev, [sid]: 'success' }));
             setLinks(prev => ({ ...prev, [sid]: "" })); // clear input for next entry
@@ -86,97 +77,63 @@ export default function DirectorAnswersPage() {
     }, {});
 
     return (
-        <div className="private-office-contents">
-            <div className="header"><NavBar /></div>
-            <div className="private-office__main">
-                <AccountConf />
-                <div className="office">
-                    <DirectorStageNav />
+        <Page eyebrow="Кабинет директора" title="Вопросы института">
+            <DirectorStageNav />
 
-                    <div className="po-page">
-                        <h2 className="po-page-title">📝 Вопросы института</h2>
-                        <p style={{ color: '#64748b', fontSize: '14px', marginBottom: '20px' }}>
-                            Вставьте ссылку на документ рядом с каждым вопросом и нажмите «Сохранить».
-                            Для одного вопроса можно добавить несколько ссылок.
-                        </p>
+            <p className="rp-muted-text">
+                Вставьте ссылку на документ рядом с каждым вопросом и нажмите «Сохранить».
+                Для одного вопроса можно добавить несколько ссылок.
+            </p>
 
-                        {loading && (
-                            <div className="po-loading"><div className="po-spinner" /><span>Загрузка...</span></div>
-                        )}
-                        {error && !loading && (
-                            <div className="po-alert po-alert--error">{error}</div>
-                        )}
+            {loading && <Loading />}
+            {error && !loading && <Alert kind="error">{error}</Alert>}
 
-                        {!loading && !error && (
-                            <div className="awards-content">
-                                {Object.entries(titleGroups).map(([titleName, items]) => (
-                                    <div className="awards-title-block" key={titleName}>
-                                        <button
-                                            className="awards-title-header"
-                                            onClick={() => toggleTitle(titleName)}
-                                            type="button"
-                                        >
-                                            <span>{titleName}</span>
-                                            <span className={`awards-title-arrow${openTitles[titleName] ? " open" : ""}`}>▼</span>
-                                        </button>
+            {!loading && !error && Object.keys(titleGroups).length === 0 && <Empty>Вопросов пока нет</Empty>}
 
-                                        {openTitles[titleName] && (
-                                            <div className="awards-subtitles">
-                                                {items.map((q) => {
-                                                    const sid = q.answerId ?? q.id;
-                                                    const st = status[sid];
-                                                    return (
-                                                        <div className="awards-subtitle-row" key={sid}>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                                                                <span className="awards-subtitle-name">{q.subtitleName}</span>
-                                                                {q.point != null && (
-                                                                    <span style={{ fontSize: '12px', color: '#94a3b8', background: '#f1f5f9', borderRadius: '4px', padding: '2px 6px' }}>
-                                                                        {q.point} б.
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                                                                <input
-                                                                    className="awards-subtitle-input"
-                                                                    type="text"
-                                                                    value={links[sid] || ""}
-                                                                    onChange={e => setLinks(prev => ({ ...prev, [sid]: e.target.value }))}
-                                                                    placeholder="Вставьте ссылку на документ..."
-                                                                    style={{ flex: 1, minWidth: '200px' }}
-                                                                    disabled={st === 'saving'}
-                                                                />
-                                                                <button
-                                                                    className="awards-submit-btn"
-                                                                    onClick={() => handleSave(q)}
-                                                                    disabled={st === 'saving' || !links[sid]}
-                                                                    style={{ padding: '6px 16px', fontSize: '13px' }}
-                                                                >
-                                                                    {st === 'saving' ? "…" : "Сохранить"}
-                                                                </button>
-                                                            </div>
-                                                            {/* Save feedback */}
-                                                            {st === 'success' && (
-                                                                <div style={{ color: '#16a34a', fontSize: '13px', marginTop: '6px', fontWeight: 600 }}>
-                                                                    ✓ Ответ сохранён
-                                                                </div>
-                                                            )}
-                                                            {st === 'error' && (
-                                                                <div style={{ color: '#dc2626', fontSize: '13px', marginTop: '6px', fontWeight: 600 }}>
-                                                                    ✗ Ошибка сохранения
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
+            {!loading && !error && Object.entries(titleGroups).map(([titleName, items]) => (
+                <Accordion
+                    key={titleName}
+                    title={titleName}
+                    count={items.length}
+                    open={!!openTitles[titleName]}
+                    onToggle={() => toggleTitle(titleName)}
+                >
+                    {items.map((q) => {
+                        const sid = q.answerId ?? q.id;
+                        const st = status[sid];
+                        return (
+                            <div className="rp-form-group" key={sid}>
+                                <label className="rp-label" htmlFor={`dq-${sid}`}>
+                                    <span>{q.subtitleName}</span>
+                                    {q.point != null && <span className="rp-badge rp-badge--outline rp-badge--sm">{q.point} б.</span>}
+                                </label>
+                                <div className="rp-inline-form">
+                                    <input
+                                        id={`dq-${sid}`}
+                                        className="rp-input"
+                                        type="text"
+                                        value={links[sid] || ""}
+                                        onChange={(e) => setLinks((prev) => ({ ...prev, [sid]: e.target.value }))}
+                                        placeholder="Вставьте ссылку на документ…"
+                                        disabled={st === "saving"}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="rp-btn rp-btn--primary"
+                                        onClick={() => handleSave(q)}
+                                        disabled={st === "saving" || !links[sid]}
+                                        aria-busy={st === "saving"}
+                                    >
+                                        {st === "saving" ? "Сохранение…" : "Сохранить"}
+                                    </button>
+                                </div>
+                                {st === "success" && <span className="rp-hint rp-hint--ok" role="status">Ответ сохранён</span>}
+                                {st === "error" && <span className="rp-hint rp-hint--err" role="alert">Ошибка сохранения</span>}
                             </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
+                        );
+                    })}
+                </Accordion>
+            ))}
+        </Page>
     );
 }

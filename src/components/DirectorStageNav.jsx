@@ -1,46 +1,33 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import "../css/DirectorOffice.css";
+
+const TABS = [
+    { to: "/director/institute", label: "Мой институт" },
+    { to: "/director/teachers", label: "Сотрудники" },
+    { to: "/director/answers", label: "Вопросы института" },
+    { to: "/director/institute-awards", label: "Награды института" },
+];
 
 const DirectorStageNav = () => {
     const navigate = useNavigate();
-    const location = useLocation();
-
-    const isActive = (path) => location.pathname === path;
+    const { pathname } = useLocation();
 
     return (
-        <div className="stage-nav">
-            {/* Группа — Директор */}
-            <div className="stage-nav__group stage-nav__group--profile">
-                <button
-                    className={`stage-nav__tab stage-nav__tab--director${isActive("/director/institute") ? " active" : ""}`}
-                    onClick={() => navigate("/director/institute")}
-                    type="button"
-                >
-                    🏛️ Мой институт
-                </button>
-                <button
-                    className={`stage-nav__tab stage-nav__tab--director${isActive("/director/teachers") ? " active" : ""}`}
-                    onClick={() => navigate("/director/teachers")}
-                    type="button"
-                >
-                    👥 Сотрудники
-                </button>
-                <button
-                    className={`stage-nav__tab stage-nav__tab--director${isActive("/director/answers") ? " active" : ""}`}
-                    onClick={() => navigate("/director/answers")}
-                    type="button"
-                >
-                    📝 Вопросы института
-                </button>
-                <button
-                    className={`stage-nav__tab stage-nav__tab--director${isActive("/director/institute-awards") ? " active" : ""}`}
-                    onClick={() => navigate("/director/institute-awards")}
-                    type="button"
-                >
-                    🏆 Награды института
-                </button>
+        <nav className="rp-stagenav" aria-label="Разделы кабинета директора">
+            <div className="rp-stagenav__group">
+                {TABS.map((tab) => (
+                    <button
+                        key={tab.to}
+                        type="button"
+                        className="rp-chip"
+                        aria-pressed={pathname === tab.to}
+                        aria-current={pathname === tab.to ? "page" : undefined}
+                        onClick={() => navigate(tab.to)}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
             </div>
-        </div>
+        </nav>
     );
 };
 

@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import NavBar from "../../components/NavBar";
+import { Page } from "../../components/ui";
 import { clearToken, getToken, setToken } from "../../services/auth";
-import "../../css/Authorization.css";
 
 function Authorization() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!getToken());
@@ -39,32 +38,27 @@ function Authorization() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="header">
-        <NavBar />
-      </div>
-
-      <main className="auth-main">
-        <section className="auth-card">
-          <h1 className="auth-title">Авторизация</h1>
+    <Page narrow title="Авторизация" eyebrow="Рейтинг ППС">
+      <section className="rp-card">
+        <div className="rp-card__body rp-stack">
           {!isLoggedIn ? (
             <>
-              <p className="auth-text">Вход в систему осуществляется через Google-аккаунт.</p>
-              <button onClick={googleLogin} className="auth-google-btn" type="button">
+              <p className="rp-muted-text">Вход в систему осуществляется через Google-аккаунт.</p>
+              <button onClick={googleLogin} className="rp-btn rp-btn--google rp-btn--lg rp-btn--block" type="button">
                 Войти через Google
               </button>
             </>
           ) : (
             <>
-              <p className="auth-text">Вы уже авторизованы в системе.</p>
-              <button onClick={handleLogout} className="auth-logout-btn" type="button">
+              <p className="rp-muted-text">Вы уже авторизованы в системе.</p>
+              <button onClick={handleLogout} className="rp-btn rp-btn--outline rp-btn--lg rp-btn--block" type="button">
                 Выйти
               </button>
             </>
           )}
-        </section>
-      </main>
-    </div>
+        </div>
+      </section>
+    </Page>
   );
 }
 

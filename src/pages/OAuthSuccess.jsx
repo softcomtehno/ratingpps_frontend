@@ -41,9 +41,13 @@ export default function OAuthSuccess() {
   }, [searchParams, navigate]);
 
   return (
-    <div className="auth__contain">
-      <h2 className="Edu__text-L center">Вход выполнен</h2>
-      <p className="Edu__text-S center">{msg}</p>
+    <div className="rp-page rp-root rp-center">
+      <div className="rp-card">
+        <div className="rp-card__body rp-stack">
+          <h1 className="rp-card__title">Вход выполнен</h1>
+          <div className="rp-loading" role="status"><span className="rp-spinner" aria-hidden="true" />{msg}</div>
+        </div>
+      </div>
     </div>
   );
 }

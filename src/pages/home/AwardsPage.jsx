@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import NavBar from "../../components/NavBar";
-import AccountConf from "../../components/AccountConf";
+import { Page, Loading, Alert, Field } from "../../components/ui";
 import StageNav from "../../components/StageNav";
 import api from "../../services/api";
-import "../../css/Awards.css";
 
 function AwardsPage() {
   const navigate = useNavigate();
@@ -98,11 +96,15 @@ function AwardsPage() {
 
     try {
       // Send each entry to the API
-      await Promise.all(
+      const results = await Promise.all(
         entries.map((entry) =>
           api.post("/api/teacher/answer", entry)
         )
       );
+      // Бэкенд отвечает false, если запись не сохранилась.
+      if (results.some((res) => res.data === false)) {
+        throw new Error("save failed");
+      }
       setSubmitStatus("success");
       setSubmitMsg("Данные успешно отправлены!");
     } catch (e) {
@@ -119,101 +121,73 @@ function AwardsPage() {
   }, [navigate]);
 
   return (
-    <div className="private-office-contents">
-      <div className="header">
-        <NavBar />
-      </div>
+    <Page eyebrow="Личный кабинет" title={currentStage?.stageName ?? "Награды"}>
+      <StageNav />
 
-      <div className="private-office__main">
-        <AccountConf />
-
-        <div className="auth__contain-doble">
-          {/* Shared stage tabs */}
-          <StageNav />
-
-          {/* Page title */}
-          {currentStage && (
-            <h2 className="Edu__text-M Edu__text-M-office">
-              {currentStage.stageName}
-            </h2>
-          )}
-
-          {/* Content */}
-          <div className="awards-content">
-            {loading ? (
-              <div className="awards-loading">Загрузка данных...</div>
-            ) : error ? (
-              <div className="awards-error">{error}</div>
-            ) : !currentStage ? (
-              <div className="awards-error">Этап не найден.</div>
-            ) : (
-              <>
-                {currentStage.titles.map((title) => (
-                  <div className="awards-title-block" key={title.titleId}>
-                    {/* Title header (accordion toggle) */}
-                    <button
-                      className="awards-title-header"
-                      onClick={() => toggleTitle(title.titleId)}
-                      type="button"
-                    >
-                      <span>{title.titleName}</span>
-                      <span className={`awards-title-arrow${openTitles[title.titleId] ? " open" : ""}`}>
-                        ▼
-                      </span>
-                    </button>
-
-                    {/* Subtitles (when open) */}
-                    {openTitles[title.titleId] && (
-                      <div className="awards-subtitles">
-                        {title.subtitles.map((sub) => (
-                          <div className="awards-subtitle-row" key={sub.subtitleId}>
-                            <span className="awards-subtitle-name">
-                              {sub.subtitleName}
-                            </span>
-                            <input
-                              className="awards-subtitle-input"
-                              type="text"
-                              placeholder="Вставьте ссылку"
-                              value={linkValues[sub.subtitleId] || ""}
-                              onChange={(e) => handleLinkChange(sub.subtitleId, e.target.value)}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {/* Actions */}
-                <div className="awards-actions">
+      {loading ? (
+        <Loading>Загрузка данных…</Loading>
+      ) : error ? (
+        <Alert kind="error">{error}</Alert>
+      ) : !currentStage ? (
+        <Alert kind="error">Этап не найден.</Alert>
+      ) : (
+        <>
+          <div className="rp-stack">
+            {currentStage.titles.map((title) => {
+              const open = !!openTitles[title.titleId];
+              return (
+                <section className="rp-card rp-accordion" key={title.titleId}>
                   <button
-                    className="awards-submit-btn"
-                    onClick={handleSubmit}
-                    disabled={submitStatus === "sending"}
+                    className="rp-accordion__head"
+                    onClick={() => toggleTitle(title.titleId)}
                     type="button"
+                    aria-expanded={open}
                   >
-                    {submitStatus === "sending" ? "Отправка..." : "Отправить"}
+                    <span className="rp-card__title">{title.titleName}</span>
+                    <svg className="rp-accordion__chevron" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </button>
-                  <button
-                    className="awards-back-btn"
-                    onClick={handleBack}
-                    type="button"
-                  >
-                    Назад
-                  </button>
-                  {submitStatus === "success" && (
-                    <span className="awards-success-msg">{submitMsg}</span>
+
+                  {open && (
+                    <div className="rp-card__body rp-stack">
+                      {title.subtitles.map((sub) => (
+                        <Field key={sub.subtitleId} label={sub.subtitleName} id={`sub-${sub.subtitleId}`}>
+                          <input
+                            id={`sub-${sub.subtitleId}`}
+                            className="rp-input"
+                            type="text"
+                            placeholder="Вставьте ссылку"
+                            value={linkValues[sub.subtitleId] || ""}
+                            onChange={(e) => handleLinkChange(sub.subtitleId, e.target.value)}
+                          />
+                        </Field>
+                      ))}
+                    </div>
                   )}
-                  {submitStatus === "error" && (
-                    <span className="awards-error-msg">{submitMsg}</span>
-                  )}
-                </div>
-              </>
-            )}
+                </section>
+              );
+            })}
           </div>
-        </div>
-      </div>
-    </div>
+
+          {submitStatus === "success" && <Alert kind="success">{submitMsg}</Alert>}
+          {submitStatus === "error" && <Alert kind="error">{submitMsg}</Alert>}
+
+          <div className="rp-actions-row">
+            <button className="rp-btn rp-btn--outline" onClick={handleBack} type="button">Назад</button>
+            <button
+              className="rp-btn rp-btn--primary"
+              onClick={handleSubmit}
+              disabled={submitStatus === "sending"}
+              aria-busy={submitStatus === "sending"}
+              type="button"
+            >
+              {submitStatus === "sending" ? "Отправка…" : "Отправить"}
+            </button>
+          </div>
+        </>
+      )}
+    </Page>
   );
 }
 

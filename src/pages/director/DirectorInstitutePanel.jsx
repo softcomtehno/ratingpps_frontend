@@ -1,17 +1,10 @@
 import { useEffect, useState } from "react";
 import api from '../../services/api';
 import { Link } from "react-router-dom";
-import NavBar from "../../components/NavBar";
+import { Page, Loading, Alert, Empty, ConfirmButton } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
-import AccountConf from "../../components/AccountConf";
-import useAuthToken from "../../hooks/useAuthToken";
-import "../../css/DirectorOffice.css";
-import "../../css/PrivateOfficeNew.css";
 
 export default function DirectorInstitutePanel() {
-    const token = useAuthToken();
-    const headers = { Authorization: `Bearer ${token}` };
-
     const [institute, setInstitute] = useState(null);
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -22,7 +15,6 @@ export default function DirectorInstitutePanel() {
 
     const [dismissingId, setDismissingId] = useState(null);
     const [dismissError, setDismissError] = useState(null);
-    const [confirmId, setConfirmId] = useState(null);
 
     useEffect(() => {
         let mounted = true;
@@ -30,7 +22,7 @@ export default function DirectorInstitutePanel() {
             setLoading(true);
             setError(null);
             try {
-                const res = await api.get("/api/director/institute", { headers });
+                const res = await api.get("/api/director/institute");
                 if (!mounted) return;
                 const data = res.data;
                 setInstitute({
@@ -54,7 +46,7 @@ export default function DirectorInstitutePanel() {
     const handleSaveInstitute = async () => {
         setSaving(true);
         try {
-            await api.put("/api/director/institute", { teacherTotal: parseInt(editTotal) }, { headers });
+            await api.put("/api/director/institute", { teacherTotal: parseInt(editTotal) });
             setInstitute(prev => ({ ...prev, teacherTotal: parseInt(editTotal) }));
             setEditing(false);
         } catch (e) {
@@ -65,15 +57,10 @@ export default function DirectorInstitutePanel() {
     };
 
     const handleDismiss = async (teacherId) => {
-        if (confirmId !== teacherId) {
-            setConfirmId(teacherId);
-            return;
-        }
         setDismissingId(teacherId);
         setDismissError(null);
-        setConfirmId(null);
         try {
-            await api.delete(`/api/director/institute/teacher/${teacherId}`, { headers });
+            await api.delete(`/api/director/institute/teacher/${teacherId}`);
             setTeachers((prev) => prev.filter((t) => (t.teacherId ?? t.id) !== teacherId));
         } catch (e) {
             setDismissError(e.response?.data?.message || "Не удалось уволить преподавателя");
@@ -83,123 +70,88 @@ export default function DirectorInstitutePanel() {
     };
 
     return (
-        <div className="private-office-contents">
-            <div className="header"><NavBar /></div>
+        <Page eyebrow="Кабинет директора" title="Мой институт">
+            <DirectorStageNav />
 
-            <div className="private-office__main">
-                <AccountConf />
-                <div className="office">
-                    <DirectorStageNav />
+            {loading && <Loading>Загрузка данных института…</Loading>}
+            {error && !loading && <Alert kind="error">{error}</Alert>}
 
-                    <div className="po-page">
-                        <h2 className="po-page-title">🏛️ Мой институт</h2>
-
-                        {loading && (
-                            <div className="po-loading">
-                                <div className="po-spinner" />
-                                <span>Загрузка данных института...</span>
+            {!loading && !error && institute && (
+                <>
+                    <section className="rp-card">
+                        <div className="rp-card__body rp-stack">
+                            <div className="rp-profile">
+                                <div className="rp-profile__avatar" aria-hidden="true">{(institute.name ?? "?")[0]?.toUpperCase()}</div>
+                                <div>
+                                    <p className="rp-card__sub">{institute.organizationName}</p>
+                                    <h2 className="rp-profile__name">{institute.name}</h2>
+                                    <div className="rp-profile__meta"><span className="rp-badge rp-badge--brand">Директор института</span></div>
+                                </div>
                             </div>
-                        )}
 
-                        {error && !loading && (
-                            <div className="po-alert po-alert--error">{error}</div>
-                        )}
-
-                        {!loading && !error && institute && (
-                            <>
-                                {/* Institute info card */}
-                                <div className="dir-info-card">
-                                    <div className="dir-info-card__org">{institute.organizationName}</div>
-                                    <div className="dir-info-card__name">{institute.name}</div>
-                                    <div className="dir-info-card__badge">Директор института</div>
-                                    
-                                    <div className="dir-info-card__settings">
-                                        {editing ? (
-                                            <div className="dir-edit-row">
-                                                <label>Всего ППС:</label>
-                                                <input 
-                                                    type="number" 
-                                                    value={editTotal} 
-                                                    onChange={(e) => setEditTotal(e.target.value)}
-                                                    className="po-input"
-                                                />
-                                                <button className="dir-btn dir-btn--save" onClick={handleSaveInstitute} disabled={saving}>
-                                                    {saving ? "..." : "Сохранить"}
-                                                </button>
-                                                <button className="dir-btn dir-btn--cancel" onClick={() => setEditing(false)}>Отмена</button>
-                                            </div>
-                                        ) : (
-                                            <div className="dir-view-row">
-                                                <span>Всего ППС: <strong>{institute.teacherTotal}</strong></span>
-                                                <button className="dir-btn dir-btn--edit-icon" onClick={() => setEditing(true)}>✎</button>
-                                            </div>
-                                        )}
+                            {editing ? (
+                                <div className="rp-form-grid">
+                                    <div className="rp-form-group">
+                                        <label className="rp-label" htmlFor="dir-total">Всего ППС</label>
+                                        <input id="dir-total" type="number" min="0" value={editTotal} onChange={(e) => setEditTotal(e.target.value)} className="rp-input" />
+                                    </div>
+                                    <div className="rp-actions-row" style={{ alignItems: "flex-end" }}>
+                                        <button type="button" className="rp-btn rp-btn--outline" onClick={() => setEditing(false)}>Отмена</button>
+                                        <button type="button" className="rp-btn rp-btn--primary" onClick={handleSaveInstitute} disabled={saving} aria-busy={saving}>
+                                            {saving ? "Сохранение…" : "Сохранить"}
+                                        </button>
                                     </div>
                                 </div>
-
-                                {/* Teachers list */}
-                                <div className="dir-section-header">
-                                    <h3 className="dir-section-title">Преподаватели</h3>
-                                    <span className="dir-section-count">{teachers.length} чел.</span>
+                            ) : (
+                                <div className="rp-stats">
+                                    <div className="rp-stat">
+                                        <div className="rp-stat__label">Всего ППС</div>
+                                        <div className="rp-stat__value">{institute.teacherTotal}</div>
+                                    </div>
+                                    <div className="rp-actions-row" style={{ alignItems: "center" }}>
+                                        <button type="button" className="rp-btn rp-btn--outline rp-btn--sm" onClick={() => setEditing(true)}>Изменить</button>
+                                    </div>
                                 </div>
+                            )}
+                        </div>
+                    </section>
 
-                                {dismissError && (
-                                    <div className="po-alert po-alert--error" style={{ marginBottom: 16 }}>
-                                        {dismissError}
-                                    </div>
-                                )}
+                    {dismissError && <Alert kind="error">{dismissError}</Alert>}
 
-                                {teachers.length === 0 ? (
-                                    <div className="dir-empty">
-                                        <span className="dir-empty__icon">👤</span>
-                                        <p>Преподаватели не найдены</p>
-                                    </div>
-                                ) : (
-                                    <div className="dir-teachers-list">
-                                        {teachers.map((t) => {
-                                            const tid = t.teacherId ?? t.id;
-                                            const isConfirm = confirmId === tid;
-                                            const isDismissing = dismissingId === tid;
-                                            return (
-                                                <div key={tid} className="dir-teacher-row">
-                                                    <div className="dir-teacher-row__info">
-                                                        <div className="dir-teacher-row__avatar">
-                                                            {(t.name ?? t.lastName ?? "?")[0].toUpperCase()}
-                                                        </div>
-                                                        <div className="dir-teacher-row__details">
-                                                            <p className="dir-teacher-row__name">
-                                                                <Link to={`/user/${tid}`}>
-                                                                    {t.lastName ?? ""} {t.firstName ?? ""} {t.middleName ?? ""}
-                                                                    {(!t.lastName && !t.firstName) && (t.name ?? "—")}
-                                                                </Link>
-                                                            </p>
-                                                            {t.email && (
-                                                                <p className="dir-teacher-row__email">{t.email}</p>
-                                                            )}
-                                                            {t.position && (
-                                                                <p className="dir-teacher-row__position">{t.position}</p>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                    <button
-                                                        className={`dir-btn ${isConfirm ? "dir-btn--confirm" : "dir-btn--dismiss"}`}
-                                                        disabled={isDismissing}
-                                                        onClick={() => handleDismiss(tid)}
-                                                        onBlur={() => { if (confirmId === tid) setConfirmId(null); }}
-                                                        title={isConfirm ? "Нажмите ещё раз для подтверждения" : "Уволить преподавателя"}
-                                                    >
-                                                        {isDismissing ? "..." : isConfirm ? "⚠️ Подтвердить" : "Уволить"}
-                                                    </button>
+                    <section className="rp-card">
+                        <div className="rp-card__head">
+                            <h2 className="rp-card__title">Преподаватели</h2>
+                            <span className="rp-badge rp-badge--brand">{teachers.length} чел.</span>
+                        </div>
+                        <div className="rp-card__body">
+                            {teachers.length === 0 ? (
+                                <Empty>Преподаватели не найдены</Empty>
+                            ) : (
+                                <div className="rp-list">
+                                    {teachers.map((t) => {
+                                        const tid = t.teacherId ?? t.id;
+                                        const fullName = [t.lastName, t.firstName, t.middleName].filter(Boolean).join(" ") || t.name || "—";
+                                        return (
+                                            <div key={tid} className="rp-list-card">
+                                                <div className="rp-list-card__icon">{(t.name ?? t.lastName ?? "?")[0].toUpperCase()}</div>
+                                                <div className="rp-list-card__main">
+                                                    <Link className="rp-person__name" to={`/user/${tid}`}>{fullName}</Link>
+                                                    {(t.email || t.position) && (
+                                                        <div className="rp-list-card__sub">{[t.position, t.email].filter(Boolean).join(" · ")}</div>
+                                                    )}
                                                 </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
+                                                <div className="rp-list-card__aside">
+                                                    <ConfirmButton label="Уволить" busy={dismissingId === tid} onConfirm={() => handleDismiss(tid)} />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    </section>
+                </>
+            )}
+        </Page>
     );
 }

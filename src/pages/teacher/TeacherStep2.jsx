@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import NavBar from '../../components/NavBar';
-import '../../css/PrivateOfficeNew.css';
 
 export default function TeacherStep2() {
   const navigate = useNavigate();
@@ -122,167 +121,111 @@ export default function TeacherStep2() {
     }
   };
 
+  const select = (id, value, onChange, children, extra = {}) => (
+    <div className="rp-control rp-control--select">
+      <select id={id} className="rp-input rp-select" value={value} onChange={onChange} {...extra}>
+        {children}
+      </select>
+    </div>
+  );
+
   return (
-    <div className="step2-root">
-      <div className="header">
-        <NavBar />
-      </div>
+    <div className="rp-page rp-root">
+      <NavBar />
 
-      <div className="step2-page-wrap">
-        <div className="po-page">
-          <h2 className="po-page-title">Заполните профиль</h2>
-          <p className="step2-subtitle">Добро пожаловать! Пожалуйста, заполните основные данные для продолжения.</p>
+      <main className="rp-container rp-container--narrow">
+        <header className="rp-page-head">
+          <div>
+            <p className="rp-page-head__eyebrow">Добро пожаловать! Заполните основные данные, чтобы продолжить.</p>
+            <h1 className="rp-page-head__title">Заполните профиль</h1>
+          </div>
+        </header>
 
-          <form onSubmit={handleSubmit} className="po-card">
-
-            {/* Личные данные */}
-            <div className="po-section-label">Личные данные</div>
-            <div className="po-form-grid">
-              <div className="po-form-group">
-                <label className="po-label">Фамилия <span className="po-required">*</span></label>
-                <input
-                  type="text"
-                  className="po-input"
-                  value={lastName}
-                  onChange={e => setLastName(e.target.value)}
-                  placeholder="Иванов"
-                  required
-                />
+        <form onSubmit={handleSubmit} className="rp-card">
+          <div className="rp-card__body">
+            <div className="rp-section-label">Личные данные</div>
+            <div className="rp-form-grid">
+              <div className="rp-form-group">
+                <label className="rp-label" htmlFor="s2-last">Фамилия<span className="rp-required">*</span></label>
+                <input id="s2-last" type="text" className="rp-input" value={lastName} onChange={e => setLastName(e.target.value)} placeholder="Иванов" required />
               </div>
-
-              <div className="po-form-group">
-                <label className="po-label">Имя <span className="po-required">*</span></label>
-                <input
-                  type="text"
-                  className="po-input"
-                  value={firstName}
-                  onChange={e => setFirstName(e.target.value)}
-                  placeholder="Иван"
-                  required
-                />
+              <div className="rp-form-group">
+                <label className="rp-label" htmlFor="s2-first">Имя<span className="rp-required">*</span></label>
+                <input id="s2-first" type="text" className="rp-input" value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="Иван" required />
               </div>
-
-              <div className="po-form-group">
-                <label className="po-label">Отчество</label>
-                <input
-                  type="text"
-                  className="po-input"
-                  value={middleName}
-                  onChange={e => setMiddleName(e.target.value)}
-                  placeholder="Иванович"
-                />
+              <div className="rp-form-group">
+                <label className="rp-label" htmlFor="s2-middle">Отчество</label>
+                <input id="s2-middle" type="text" className="rp-input" value={middleName} onChange={e => setMiddleName(e.target.value)} placeholder="Иванович" />
               </div>
-
-              <div className="po-form-group">
-                <label className="po-label">Должность <span className="po-required">*</span></label>
-                <select
-                  className="po-input po-select"
-                  value={positionId}
-                  onChange={e => setPositionId(e.target.value)}
-                  required
-                >
-                  <option value="">Выберите должность</option>
-                  {positions.map(p => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}{p.reduction ? ` (${p.reduction})` : ''}
-                    </option>
-                  ))}
-                </select>
+              <div className="rp-form-group">
+                <label className="rp-label" htmlFor="s2-position">Должность<span className="rp-required">*</span></label>
+                {select('s2-position', positionId, e => setPositionId(e.target.value), (
+                  <>
+                    <option value="">Выберите должность</option>
+                    {positions.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}{p.reduction ? ` (${p.reduction})` : ''}</option>
+                    ))}
+                  </>
+                ), { required: true })}
               </div>
             </div>
 
-            {/* Места работы */}
-            <div className="po-section-label">Места работы</div>
+            <div className="rp-section-label">Места работы</div>
 
-            {workplaces.map((wp, idx) => (
-              <div className="po-institute-edit-card" key={idx}>
-                <div className="po-institute-edit-header">
-                  <span className="po-institute-edit-num">#{idx + 1}</span>
-                  {workplaces.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeWorkplace(idx)}
-                      className="po-btn-icon po-btn-icon--danger"
-                      title="Удалить место работы"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-                <div className="po-form-grid">
-                  <div className="po-form-group">
-                    <label className="po-label">Учреждение <span className="po-required">*</span></label>
-                    <select
-                      className="po-input po-select"
-                      value={wp.organizationId}
-                      onChange={e => changeWP(idx, 'organizationId', e.target.value)}
-                      required
-                    >
-                      <option value="">Выберите организацию</option>
-                      {organizations.map(o => (
-                        <option key={o.id} value={o.id}>{o.name}</option>
-                      ))}
-                    </select>
+            <div className="rp-stack">
+              {workplaces.map((wp, idx) => (
+                <div className="rp-list-card rp-institute-edit" key={idx}>
+                  <div className="rp-institute-edit__head">
+                    <span className="rp-badge rp-badge--brand">Место работы {idx + 1}</span>
+                    {workplaces.length > 1 && (
+                      <button type="button" onClick={() => removeWorkplace(idx)} className="rp-icon-btn" aria-label={`Удалить место работы ${idx + 1}`} title="Удалить место работы">✕</button>
+                    )}
                   </div>
-
-                  <div className="po-form-group">
-                    <label className="po-label">Институт <span className="po-required">*</span></label>
-                    <select
-                      className="po-input po-select"
-                      value={wp.instituteId}
-                      onChange={e => changeWP(idx, 'instituteId', e.target.value)}
-                      required
-                      disabled={!wp.organizationId}
-                    >
-                      <option value="">Выберите институт</option>
-                      {(institutes[wp.organizationId] || []).map(ins => (
-                        <option key={ins.id} value={ins.id}>{ins.name}</option>
-                      ))}
-                    </select>
+                  <div className="rp-form-grid">
+                    <div className="rp-form-group">
+                      <label className="rp-label" htmlFor={`s2-org-${idx}`}>Учреждение<span className="rp-required">*</span></label>
+                      {select(`s2-org-${idx}`, wp.organizationId, e => changeWP(idx, 'organizationId', e.target.value), (
+                        <>
+                          <option value="">Выберите организацию</option>
+                          {organizations.map(o => (<option key={o.id} value={o.id}>{o.name}</option>))}
+                        </>
+                      ), { required: true })}
+                    </div>
+                    <div className="rp-form-group">
+                      <label className="rp-label" htmlFor={`s2-inst-${idx}`}>Институт<span className="rp-required">*</span></label>
+                      {select(`s2-inst-${idx}`, wp.instituteId, e => changeWP(idx, 'instituteId', e.target.value), (
+                        <>
+                          <option value="">Выберите институт</option>
+                          {(institutes[wp.organizationId] || []).map(ins => (<option key={ins.id} value={ins.id}>{ins.name}</option>))}
+                        </>
+                      ), { required: true, disabled: !wp.organizationId })}
+                    </div>
                   </div>
-                </div>
-
-                <div className="po-checkboxes">
-                  <label className="po-checkbox-label">
-                    <input
-                      type="checkbox"
-                      className="po-checkbox"
-                      checked={wp.regular === true}
-                      onChange={() => changeWP(idx, 'regular', !wp.regular)}
-                    />
-                    <span className="po-checkbox-custom"></span>
+                  <label className="rp-checkbox">
+                    <input type="checkbox" checked={wp.regular === true} onChange={() => changeWP(idx, 'regular', !wp.regular)} />
+                    <span className="rp-checkbox__box" />
                     Штатный (основное место работы)
                   </label>
                 </div>
-              </div>
-            ))}
+              ))}
 
-            <button
-              type="button"
-              className="po-btn po-btn--outline"
-              onClick={addWorkplace}
-            >
-              + Добавить место работы
-            </button>
+              <button type="button" className="rp-btn rp-btn--dashed" onClick={addWorkplace}>+ Добавить место работы</button>
+            </div>
 
             {error && (
-              <div className="po-alert po-alert--error" style={{ marginTop: 16 }}>
-                {error}
+              <div className="rp-alert rp-alert--error" role="alert" style={{ marginTop: 'var(--space-4)' }}>
+                <div className="rp-alert__body"><span className="rp-alert__text">{error}</span></div>
               </div>
             )}
+          </div>
 
-            <div className="po-actions">
-              <button
-                type="submit"
-                className="po-btn po-btn--primary"
-                disabled={submitLoading}
-              >
-                {submitLoading ? 'Сохранение...' : 'Сохранить и продолжить'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+          <div className="rp-card__foot">
+            <button type="submit" className="rp-btn rp-btn--primary" disabled={submitLoading} aria-busy={submitLoading}>
+              {submitLoading ? 'Сохранение…' : 'Сохранить и продолжить'}
+            </button>
+          </div>
+        </form>
+      </main>
     </div>
   );
 }
