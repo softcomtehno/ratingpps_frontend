@@ -124,8 +124,9 @@ function PrivateOffice() {
         const hasBasic = (p?.firstName ?? "").trim() && (p?.lastName ?? "").trim() && (p?.email ?? "").trim() && (p?.institutes?.length ?? 0) > 0;
         setEditMode(!hasBasic);
       } catch (e) {
+        // Не открываем пустую форму: её сохранение затёрло бы места работы.
         setProfile(null);
-        setEditMode(true);
+        setEditMode(false);
         setError("Ошибка загрузки данных пользователя. Попробуйте снова.");
       } finally {
         setLoading(false);
