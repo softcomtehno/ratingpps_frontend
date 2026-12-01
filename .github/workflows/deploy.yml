@@ -1,0 +1,91 @@
+name: Deploy frontend to production
+
+# Только ручной запуск: выкладывает собранную статику на прод.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Подтверждение: введите ровно "deploy"'
+        required: true
+        type: string
+      branch:
+        description: 'Ветка, которую выложить'
+        required: true
+        default: main
+        type: string
+
+concurrency:
+  group: deploy-frontend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Проверить подтверждение
+        env:
+          CONFIRM: ${{ github.event.inputs.confirm }}
+          BRANCH: ${{ github.event.inputs.branch }}
+        run: |
+          [ "$CONFIRM" = "deploy" ] || { echo "::error::В поле confirm нужно ввести ровно 'deploy'."; exit 1; }
+          case "$BRANCH" in
+            *[!A-Za-z0-9._/-]*|''|-*|*..*) echo "::error::Недопустимое имя ветки."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test --if-present -- --run
+      - run: npm run build
+
+      - name: Подготовить SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          REMOTE_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          missing=''
+          [ -n "$SSH_KEY" ]     || missing="$missing DEPLOY_SSH_KEY"
+          [ -n "$KNOWN_HOSTS" ] || missing="$missing DEPLOY_KNOWN_HOSTS"
+          [ -n "$HOST" ]        || missing="$missing DEPLOY_HOST"
+          [ -n "$REMOTE_USER" ] || missing="$missing DEPLOY_USER"
+          if [ -n "$missing" ]; then
+            echo "::error::Не заданы секреты репозитория:$missing"
+            exit 1
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host deploy-target"
+            echo "  HostName $HOST"
+            echo "  User $REMOTE_USER"
+            echo "  IdentityFile ~/.ssh/id_deploy"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  BatchMode yes"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Выложить с бэкапом прежней версии
+        run: |
+          DIR=/root/backend/frontend
+          STAMP=$(date +%Y-%m-%d-%H%M%S)
+          ssh deploy-target "cp -a $DIR/www $DIR/www.bak-$STAMP"
+          rsync -a --delete -e ssh dist/ deploy-target:$DIR/www/
+          ssh deploy-target "chown -R 1000:1000 $DIR/www; ls -d $DIR/www.bak-* | head -n -3 | xargs -r rm -rf"
+
+      - name: Убрать ключ
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
