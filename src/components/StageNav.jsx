@@ -29,45 +29,32 @@ const StageNav = () => {
         location.pathname === `/awards/${stageId}` ||
         (location.pathname === "/awards" && stages[0]?.stageId === stageId);
 
+    const tab = (label, to, active) => (
+        <button
+            key={to}
+            type="button"
+            className="rp-chip"
+            aria-pressed={active}
+            aria-current={active ? "page" : undefined}
+            onClick={() => navigate(to)}
+        >
+            {label}
+        </button>
+    );
+
     return (
-        <div className="stage-nav">
-            {/* Группа 1 — Профиль */}
-            <div className="stage-nav__group stage-nav__group--profile">
-                <button
-                    className={`stage-nav__tab stage-nav__tab--profile${isActive("/private_office") ? " active" : ""}`}
-                    onClick={() => navigate("/private_office")}
-                    type="button"
-                >
-                    👤 Личные данные
-                </button>
-                <button
-                    className={`stage-nav__tab stage-nav__tab--profile${isActive("/my_answers") ? " active" : ""}`}
-                    onClick={() => navigate("/my_answers")}
-                    type="button"
-                >
-                    🏅 Мои награды
-                </button>
+        <nav className="rp-stagenav" aria-label="Разделы кабинета">
+            <div className="rp-stagenav__group">
+                {tab("Личные данные", "/private_office", isActive("/private_office"))}
+                {tab("Мои награды", "/my_answers", isActive("/my_answers"))}
             </div>
 
-            {/* Разделитель */}
-            {stages.length > 0 && <div className="stage-nav__divider" />}
-
-            {/* Группа 2 — Этапы */}
             {stages.length > 0 && (
-                <div className="stage-nav__group stage-nav__group--stages">
-                    {stages.map((stage) => (
-                        <button
-                            key={stage.stageId}
-                            className={`stage-nav__tab${isStageActive(stage.stageId) ? " active" : ""}`}
-                            onClick={() => navigate(`/awards/${stage.stageId}`)}
-                            type="button"
-                        >
-                            {stage.stageName}
-                        </button>
-                    ))}
+                <div className="rp-stagenav__group">
+                    {stages.map((stage) => tab(stage.stageName, `/awards/${stage.stageId}`, isStageActive(stage.stageId)))}
                 </div>
             )}
-        </div>
+        </nav>
     );
 };
 

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import NavBar from "../../components/NavBar";
 import StageNav from "../../components/StageNav";
-import AccountConf from "../../components/AccountConf";
 import api from "../../services/api";
 import useAuthToken from "../../hooks/useAuthToken";
-import "../../css/PrivateOfficeNew.css";
 
 function PrivateOffice() {
   const navigate = useNavigate();
@@ -240,65 +238,77 @@ function PrivateOffice() {
     }
   };
 
+  const initials = `${(profile?.lastName ?? "").trim().charAt(0)}${(profile?.firstName ?? "").trim().charAt(0)}`.toUpperCase() || "?";
+  const fullName = [profile?.lastName, profile?.firstName, profile?.middleName].filter((v) => (v ?? "").trim()).join(" ");
+  const positionName = positions.find((p) => String(p.id) === String(profile?.positionId))?.name || profile?.position || "";
+
+  const field = (label, value, full = false) => (
+    <div className={`rp-field${full ? " rp-field--full" : ""}`}>
+      <span className="rp-field__label">{label}</span>
+      <span className={`rp-field__value${value ? "" : " rp-field__value--empty"}`}>{value || "Не указано"}</span>
+    </div>
+  );
+
   return (
-    <div className="private-office-contents">
-      <div className="header">
-        <NavBar />
-      </div>
+    <div className="rp-page rp-root">
+      <NavBar />
 
-      <div className="private-office__main">
-        <AccountConf />
+      <main className="rp-container">
+        <header className="rp-page-head">
+          <div>
+            <p className="rp-page-head__eyebrow">Личный кабинет</p>
+            <h1 className="rp-page-head__title">Личные данные</h1>
+          </div>
+        </header>
 
-        <div className="office">
+        <div className="rp-stack">
           <StageNav />
 
-          <div className="po-page">
-            <h2 className="po-page-title">Личные данные</h2>
-
-            {loading ? (
-              <div className="po-loading">
-                <div className="po-spinner"></div>
-                <span>Загрузка данных...</span>
+          {loading ? (
+            <div className="rp-card">
+              <div className="rp-loading" role="status">
+                <span className="rp-spinner" aria-hidden="true" />
+                Загрузка данных…
               </div>
-            ) : error && !editMode ? (
-              <div className="po-alert po-alert--error">{error}</div>
-            ) : profile && !editMode ? (
-              /* ======== VIEW MODE ======== */
-              <div className="po-card">
-                <div className="po-profile-grid">
-                  <div className="po-field">
-                    <span className="po-field-label">Фамилия</span>
-                    <span className="po-field-value">{profile.lastName || "—"}</span>
-                  </div>
-                  <div className="po-field">
-                    <span className="po-field-label">Имя</span>
-                    <span className="po-field-value">{profile.firstName || "—"}</span>
-                  </div>
-                  <div className="po-field">
-                    <span className="po-field-label">Отчество</span>
-                    <span className="po-field-value">{profile.middleName || "—"}</span>
-                  </div>
-                  <div className="po-field">
-                    <span className="po-field-label">Email</span>
-                    <span className="po-field-value">{profile.email || "—"}</span>
-                  </div>
-                  <div className="po-field po-field--full">
-                    <span className="po-field-label">Должность</span>
-                    <span className="po-field-value">{positions.find(p => String(p.id) === String(profile.positionId))?.name || profile.position || "—"}</span>
+            </div>
+          ) : error && !editMode ? (
+            <div className="rp-alert rp-alert--error" role="alert">
+              <div className="rp-alert__body"><span className="rp-alert__text">{error}</span></div>
+            </div>
+          ) : profile && !editMode ? (
+            /* ======== VIEW MODE ======== */
+            <section className="rp-card">
+              <div className="rp-card__body">
+                <div className="rp-profile">
+                  <div className="rp-profile__avatar" aria-hidden="true">{initials}</div>
+                  <div>
+                    <h2 className="rp-profile__name">{fullName || "Без имени"}</h2>
+                    <div className="rp-profile__meta">
+                      {positionName && <span className="rp-badge rp-badge--brand">{positionName}</span>}
+                    </div>
                   </div>
                 </div>
 
-                <div className="po-section-label">Институты</div>
+                <div className="rp-section-label">Контакты</div>
+                <div className="rp-field-grid">
+                  {field("Фамилия", profile.lastName)}
+                  {field("Имя", profile.firstName)}
+                  {field("Отчество", profile.middleName)}
+                  {field("Email", profile.email)}
+                  {field("Должность", positionName, true)}
+                </div>
+
+                <div className="rp-section-label">Институты</div>
                 {profile.institutes?.length > 0 ? (
-                  <div className="po-institutes-list">
+                  <div className="rp-list">
                     {profile.institutes.map((inst, idx) => (
-                      <div className="po-institute-card" key={inst.instituteId ?? idx}>
-                        <div className="po-institute-main">
-                          <div className="po-institute-org">{inst.organizationName || "—"}</div>
-                          <div className="po-institute-name">{inst.instituteName || "—"}</div>
+                      <div className="rp-list-card" key={inst.instituteId ?? idx}>
+                        <div className="rp-list-card__main">
+                          <div className="rp-list-card__title">{inst.instituteName || "—"}</div>
+                          <div className="rp-list-card__sub">{inst.organizationName || "—"}</div>
                         </div>
-                        <div className="po-institute-badges">
-                          <span className={`po-badge ${inst.isRegular ? "po-badge--regular" : "po-badge--inactive"}`}>
+                        <div className="rp-list-card__aside">
+                          <span className={`rp-badge ${inst.isRegular ? "rp-badge--regular" : "rp-badge--inactive"}`}>
                             {inst.isRegular ? "Штатный" : "Внештатный"}
                           </span>
                         </div>
@@ -306,102 +316,106 @@ function PrivateOffice() {
                     ))}
                   </div>
                 ) : (
-                  <p className="po-empty-text">Нет информации об институтах.</p>
+                  <div className="rp-empty">Нет информации об институтах.</div>
                 )}
-
-                <div className="po-actions">
-                  <button type="button" onClick={handleEdit} className="po-btn po-btn--primary">
-                    Редактировать
-                  </button>
-                  <button type="button" onClick={handleBack} className="po-btn po-btn--secondary">
-                    Назад
-                  </button>
-                </div>
               </div>
-            ) : (
-              /* ======== EDIT MODE ======== */
-              <form onSubmit={handleSubmit} className="po-card">
-                <div className="po-form-grid">
-                  <div className="po-form-group">
-                    <label className="po-label">Фамилия <span className="po-required">*</span></label>
-                    <input type="text" className="po-input" value={editValues.lastName} onChange={(e) => handleInputChange("lastName", e.target.value)} placeholder="Введите фамилию" required />
+              <div className="rp-card__foot">
+                {profile.id && (
+                  <Link to={`/user/${profile.id}`} className="rp-btn rp-btn--outline">Моя учётная запись</Link>
+                )}
+                <button type="button" onClick={handleBack} className="rp-btn rp-btn--outline">Назад</button>
+                <button type="button" onClick={handleEdit} className="rp-btn rp-btn--primary">Редактировать</button>
+              </div>
+            </section>
+          ) : (
+            /* ======== EDIT MODE ======== */
+            <form onSubmit={handleSubmit} className="rp-card">
+              <div className="rp-card__body">
+                <div className="rp-form-grid">
+                  <div className="rp-form-group">
+                    <label className="rp-label" htmlFor="po-last">Фамилия<span className="rp-required">*</span></label>
+                    <input id="po-last" type="text" className="rp-input" value={editValues.lastName} onChange={(e) => handleInputChange("lastName", e.target.value)} placeholder="Введите фамилию" required />
                   </div>
-                  <div className="po-form-group">
-                    <label className="po-label">Имя <span className="po-required">*</span></label>
-                    <input type="text" className="po-input" value={editValues.firstName} onChange={(e) => handleInputChange("firstName", e.target.value)} placeholder="Введите имя" required />
+                  <div className="rp-form-group">
+                    <label className="rp-label" htmlFor="po-first">Имя<span className="rp-required">*</span></label>
+                    <input id="po-first" type="text" className="rp-input" value={editValues.firstName} onChange={(e) => handleInputChange("firstName", e.target.value)} placeholder="Введите имя" required />
                   </div>
-                  <div className="po-form-group">
-                    <label className="po-label">Отчество</label>
-                    <input type="text" className="po-input" value={editValues.middleName} onChange={(e) => handleInputChange("middleName", e.target.value)} placeholder="Введите отчество" />
+                  <div className="rp-form-group">
+                    <label className="rp-label" htmlFor="po-middle">Отчество</label>
+                    <input id="po-middle" type="text" className="rp-input" value={editValues.middleName} onChange={(e) => handleInputChange("middleName", e.target.value)} placeholder="Введите отчество" />
                   </div>
-                  <div className="po-form-group">
-                    <label className="po-label">Email</label>
-                    <input type="email" className="po-input" value={editValues.email} readOnly disabled />
-                    <span style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>Email нельзя изменить</span>
+                  <div className="rp-form-group">
+                    <label className="rp-label" htmlFor="po-email">Email</label>
+                    <input id="po-email" type="email" className="rp-input" value={editValues.email} readOnly disabled />
+                    <span className="rp-hint">Email нельзя изменить</span>
                   </div>
-                  <div className="po-form-group po-form-group--full">
-                    <label className="po-label">Должность</label>
-                    <select className="po-input po-select" value={editValues.positionId} onChange={(e) => handleInputChange("positionId", e.target.value)}>
-                      <option value="">Выберите должность</option>
-                      {positions.map((p) => (
-                        <option key={p.id} value={p.id}>{p.name} {p.reduction ? `(${p.reduction})` : ""}</option>
-                      ))}
-                    </select>
+                  <div className="rp-form-group rp-form-group--full">
+                    <label className="rp-label" htmlFor="po-position">Должность</label>
+                    <div className="rp-control rp-control--select">
+                      <select id="po-position" className="rp-input rp-select" value={editValues.positionId} onChange={(e) => handleInputChange("positionId", e.target.value)}>
+                        <option value="">Выберите должность</option>
+                        {positions.map((p) => (
+                          <option key={p.id} value={p.id}>{p.name} {p.reduction ? `(${p.reduction})` : ""}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                 </div>
 
-                <div className="po-section-label">Институты</div>
+                <div className="rp-section-label">Институты</div>
 
-                {editValues.institutes.map((inst, idx) => (
-                  <div className="po-institute-edit-card" key={idx}>
-                    <div className="po-institute-edit-header">
-                      <span className="po-institute-edit-num">#{idx + 1}</span>
-                      {editValues.institutes.length > 1 && (
-                        <button type="button" onClick={() => handleRemoveInstitute(idx)} className="po-btn-icon po-btn-icon--danger" title="Удалить">✕</button>
-                      )}
-                    </div>
-                    <div className="po-form-grid">
-                      <div className="po-form-group">
-                        <label className="po-label">Учреждение <span className="po-required">*</span></label>
-                        <select className="po-input po-select" value={inst.organizationId} onChange={(e) => handleInstituteChange(idx, "organizationId", e.target.value)} required>
-                          <option value="">Выберите организацию</option>
-                          {organizations.map((o) => (<option key={o.id} value={o.id}>{o.name}</option>))}
-                        </select>
+                <div className="rp-stack">
+                  {editValues.institutes.map((inst, idx) => (
+                    <div className="rp-list-card rp-institute-edit" key={idx}>
+                      <div className="rp-institute-edit__head">
+                        <span className="rp-badge rp-badge--brand">Место работы {idx + 1}</span>
+                        {editValues.institutes.length > 1 && (
+                          <button type="button" onClick={() => handleRemoveInstitute(idx)} className="rp-icon-btn" aria-label={`Удалить место работы ${idx + 1}`} title="Удалить">✕</button>
+                        )}
                       </div>
-                      <div className="po-form-group">
-                        <label className="po-label">Институт <span className="po-required">*</span></label>
-                        <select className="po-input po-select" value={inst.instituteId} onChange={(e) => handleInstituteChange(idx, "instituteId", e.target.value)} required disabled={!inst.organizationId}>
-                          <option value="">Выберите институт</option>
-                          {(institutesMap[inst.organizationId] || []).map((ins) => (<option key={ins.id} value={ins.id}>{ins.name}</option>))}
-                        </select>
+                      <div className="rp-form-grid">
+                        <div className="rp-form-group">
+                          <label className="rp-label" htmlFor={`po-org-${idx}`}>Учреждение<span className="rp-required">*</span></label>
+                          <div className="rp-control rp-control--select">
+                            <select id={`po-org-${idx}`} className="rp-input rp-select" value={inst.organizationId} onChange={(e) => handleInstituteChange(idx, "organizationId", e.target.value)} required>
+                              <option value="">Выберите организацию</option>
+                              {organizations.map((o) => (<option key={o.id} value={o.id}>{o.name}</option>))}
+                            </select>
+                          </div>
+                        </div>
+                        <div className="rp-form-group">
+                          <label className="rp-label" htmlFor={`po-inst-${idx}`}>Институт<span className="rp-required">*</span></label>
+                          <div className="rp-control rp-control--select">
+                            <select id={`po-inst-${idx}`} className="rp-input rp-select" value={inst.instituteId} onChange={(e) => handleInstituteChange(idx, "instituteId", e.target.value)} required disabled={!inst.organizationId}>
+                              <option value="">Выберите институт</option>
+                              {(institutesMap[inst.organizationId] || []).map((ins) => (<option key={ins.id} value={ins.id}>{ins.name}</option>))}
+                            </select>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                    <div className="po-checkboxes">
-
-                      <label className="po-checkbox-label">
-                        <input type="checkbox" className="po-checkbox" checked={!!inst.isRegular} onChange={() => handleInstituteCheckbox(idx, "isRegular")} />
-                        <span className="po-checkbox-custom"></span>
-                        Штатный
+                      <label className="rp-checkbox">
+                        <input type="checkbox" checked={!!inst.isRegular} onChange={() => handleInstituteCheckbox(idx, "isRegular")} />
+                        <span className="rp-checkbox__box" />
+                        Штатный сотрудник
                       </label>
                     </div>
-                  </div>
-                ))}
+                  ))}
 
-                <button type="button" className="po-btn po-btn--outline" onClick={handleAddInstitute}>+ Добавить институт</button>
-
-                {error && <div className="po-alert po-alert--error" style={{ marginTop: 16 }}>{error}</div>}
-
-                <div className="po-actions">
-                  <button type="submit" className="po-btn po-btn--primary" disabled={submitLoading}>
-                    {submitLoading ? "Сохранение..." : "Сохранить"}
-                  </button>
-                  <button type="button" className="po-btn po-btn--secondary" onClick={handleBack}>Отмена</button>
+                  <button type="button" className="rp-btn rp-btn--dashed" onClick={handleAddInstitute}>+ Добавить институт</button>
                 </div>
-              </form>
-            )}
-          </div>
+
+                {error && <div className="rp-alert rp-alert--error" role="alert" style={{ marginTop: "var(--space-4)" }}><div className="rp-alert__body"><span className="rp-alert__text">{error}</span></div></div>}
+              </div>
+              <div className="rp-card__foot">
+                <button type="button" className="rp-btn rp-btn--outline" onClick={handleBack}>Отмена</button>
+                <button type="submit" className="rp-btn rp-btn--primary" disabled={submitLoading} aria-busy={submitLoading}>
+                  {submitLoading ? "Сохранение…" : "Сохранить"}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
