@@ -79,7 +79,7 @@ export function Field({ label, id, required, hint, full, children }) {
   return (
     <div className={`rp-form-group${full ? " rp-form-group--full" : ""}`}>
       {label && (
-        <label className="rp-label" htmlFor={id}>{label}{required && <span className="rp-required">*</span>}</label>
+        <label className="rp-label" htmlFor={id}><span>{label}{required && <span className="rp-required">*</span>}</span></label>
       )}
       {children}
       {hint && <span className="rp-hint">{hint}</span>}
