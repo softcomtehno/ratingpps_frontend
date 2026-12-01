@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
 import { Link } from "react-router-dom";
-import NavBar from "../../../components/NavBar";
-import "../../../css/AdminAwards.css";
+import { AdminPage, Loading, Empty } from "../../../components/ui";
 
 function AdminAwards() {
     // Step 1 — организация, за которую действует админ (выбирается в шапке)
@@ -102,50 +101,6 @@ function AdminAwards() {
         (t.name ?? "").toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    // ── Render award section ────────────────────────────────────────────────
-    const renderSection = (items, label) => {
-        if (!items?.length) return null;
-        return (
-            <div className="aa-section" key={label}>
-                <h3 className="aa-section__title">{label}</h3>
-                {items.map((item, i) => (
-                    <div
-                        key={item.id}
-                        className={`aa-award-row${item.status === "freeze" ? " aa-award-row--frozen" : ""}`}
-                        style={{ "--row-bg": i % 2 === 0 ? "var(--row-even)" : "var(--row-odd)" }}
-                    >
-                        <div className="aa-award-row__left">
-                            <span className={`aa-award-name${item.status === "freeze" ? " aa-award-name--frozen" : ""}`}>
-                                {item.name}
-                            </span>
-                            {item.status === "freeze" && (
-                                <span className="aa-badge aa-badge--frozen">Заморожено</span>
-                            )}
-                        </div>
-                        <div className="aa-award-row__right">
-                            {item.link && (
-                                <a
-                                    href={item.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="aa-link"
-                                >
-                                    Ссылка ↗
-                                </a>
-                            )}
-                            <input
-                                type="checkbox"
-                                className="aa-checkbox"
-                                checked={selectedItems.includes(item.id)}
-                                onChange={() => toggleItem(item.id)}
-                            />
-                        </div>
-                    </div>
-                ))}
-            </div>
-        );
-    };
-
     // Этапы у каждой организации свои, поэтому группируем по тому, что пришло.
     const stageGroups = [...(userData?.userAwards ?? []).reduce((acc, item) => {
         const key = String(item.stage);
@@ -156,45 +111,34 @@ function AdminAwards() {
     const hasAnyAwards = stageGroups.length > 0;
 
     return (
-        <div className="aa-root">
-            <div className="header">
-                <NavBar />
-            </div>
+        <AdminPage title="Награды преподавателей" eyebrow={selectedOrg ? selectedOrg.name : "Модерация наград"}>
+            {orgResolved && !selectedOrg && <Empty>Выберите организацию в шапке сайта</Empty>}
 
-            <div className="aa-layout">
-                {/* ── Left panel: orgs + teachers ── */}
-                <aside className="aa-sidebar">
-                    <h2 className="aa-sidebar__heading">Организация</h2>
-                    <div className="aa-org-list">
-                        {selectedOrg ? (
-                            <span className="aa-org-btn aa-org-btn--active">{selectedOrg.name}</span>
-                        ) : orgResolved && (
-                            <p className="aa-hint">Выберите организацию в шапке сайта</p>
-                        )}
-                    </div>
-
-                    {selectedOrg && (
-                        <>
-                            <h2 className="aa-sidebar__heading aa-sidebar__heading--sub">
-                                Преподаватели
-                            </h2>
+            {selectedOrg && (
+                <div className="rp-split">
+                    <aside className="rp-card rp-split__side">
+                        <div className="rp-card__head"><h2 className="rp-card__title">Преподаватели</h2></div>
+                        <div className="rp-card__body rp-stack">
                             <input
-                                className="aa-search"
-                                type="text"
-                                placeholder="Поиск по ФИО..."
+                                className="rp-input"
+                                type="search"
+                                placeholder="Поиск по ФИО…"
+                                aria-label="Поиск по ФИО"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
-                            <div className="aa-teacher-list">
+                            <div className="rp-pick">
                                 {loadingTeachers ? (
-                                    <p className="aa-hint">Загрузка...</p>
+                                    <p className="rp-muted-text">Загрузка…</p>
                                 ) : filteredTeachers.length === 0 ? (
-                                    <p className="aa-hint">Преподаватели не найдены</p>
+                                    <p className="rp-muted-text">Преподаватели не найдены</p>
                                 ) : (
                                     filteredTeachers.map((t) => (
                                         <button
                                             key={t.id}
-                                            className={`aa-teacher-btn${selectedTeacher?.id === t.id ? " aa-teacher-btn--active" : ""}`}
+                                            type="button"
+                                            className="rp-pick__item"
+                                            aria-pressed={selectedTeacher?.id === t.id}
                                             onClick={() => setSelectedTeacher(t)}
                                         >
                                             {t.name}
@@ -202,107 +146,81 @@ function AdminAwards() {
                                     ))
                                 )}
                             </div>
-                        </>
-                    )}
-                </aside>
-
-                {/* ── Right panel: awards ── */}
-                <main className="aa-main">
-                    {!selectedOrg && (
-                        <div className="aa-empty">
-                            <span className="aa-empty__icon">🏢</span>
-                            <p>Выберите организацию в шапке сайта</p>
                         </div>
-                    )}
+                    </aside>
 
-                    {selectedOrg && !selectedTeacher && (
-                        <div className="aa-empty">
-                            <span className="aa-empty__icon">👤</span>
-                            <p>Выберите преподавателя из списка</p>
-                        </div>
-                    )}
+                    <div className="rp-stack rp-split__main">
+                        {!selectedTeacher && <Empty>Выберите преподавателя из списка</Empty>}
+                        {selectedTeacher && loadingAwards && <Loading>Загрузка наград…</Loading>}
 
-                    {selectedTeacher && loadingAwards && (
-                        <div className="aa-empty">
-                            <span className="aa-empty__icon">⏳</span>
-                            <p>Загрузка наград...</p>
-                        </div>
-                    )}
+                        {selectedTeacher && !loadingAwards && userData && (
+                            <>
+                                <section className="rp-card">
+                                    <div className="rp-card__body">
+                                        <div className="rp-profile">
+                                            <div className="rp-profile__avatar" aria-hidden="true">{(userData.userInfo?.name ?? "?")[0]?.toUpperCase()}</div>
+                                            <div>
+                                                <h2 className="rp-profile__name">{userData.userInfo?.name}</h2>
+                                                <div className="rp-list-card__sub">
+                                                    {[userData.userInfo?.institute, userData.userInfo?.position, userData.userInfo?.email].filter(Boolean).join(" · ")}
+                                                </div>
+                                            </div>
+                                            <Link to={`/user/${selectedTeacher.id}?orgId=${selectedOrg.id}`} className="rp-btn rp-btn--outline rp-btn--sm" style={{ marginLeft: "auto" }}>
+                                                Полная карточка ↗
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </section>
 
-                    {selectedTeacher && !loadingAwards && userData && (
-                        <>
-                            {/* Teacher header */}
-                            <div className="aa-teacher-header">
-                                <div>
-                                    <h2 className="aa-teacher-header__name">
-                                        {userData.userInfo?.name}
-                                    </h2>
-                                    <p className="aa-teacher-header__meta">
-                                        {userData.userInfo?.institute} · {userData.userInfo?.position}
-                                    </p>
-                                    <p className="aa-teacher-header__meta">
-                                        {userData.userInfo?.email}
-                                    </p>
-                                </div>
-                                <Link
-                                    to={`/user/${selectedTeacher.id}?orgId=${selectedOrg.id}`}
-                                    className="aa-teacher-header__link"
-                                >
-                                    Полная карточка ↗
-                                </Link>
-                            </div>
+                                {!hasAnyAwards ? (
+                                    <Empty>У этого преподавателя нет наград</Empty>
+                                ) : (
+                                    <>
+                                        {stageGroups.map((group) => (
+                                            <section className="rp-card" key={group.name}>
+                                                <div className="rp-card__head">
+                                                    <h2 className="rp-card__title">{group.name}</h2>
+                                                    <span className="rp-badge rp-badge--brand">{group.items.length}</span>
+                                                </div>
+                                                <div className="rp-card__body">
+                                                    <div className="rp-list">
+                                                        {group.items.map((item) => {
+                                                            const frozen = item.status === "freeze";
+                                                            return (
+                                                                <div key={item.id} className={`rp-list-card${frozen ? " rp-award is-frozen" : ""}`}>
+                                                                    <label className="rp-checkbox">
+                                                                        <input type="checkbox" checked={selectedItems.includes(item.id)} onChange={() => toggleItem(item.id)} aria-label={`Выбрать: ${item.name}`} />
+                                                                        <span className="rp-checkbox__box" />
+                                                                    </label>
+                                                                    <div className="rp-list-card__main"><div className="rp-list-card__title">{item.name}</div></div>
+                                                                    <div className="rp-list-card__aside">
+                                                                        {frozen && <span className="rp-badge rp-badge--warning">Заморожено</span>}
+                                                                        {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="rp-award__link">Ссылка ↗</a>}
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            </section>
+                                        ))}
 
-                            {/* Awards */}
-                            {!hasAnyAwards ? (
-                                <div className="aa-empty aa-empty--inline">
-                                    <span className="aa-empty__icon">📭</span>
-                                    <p>У этого преподавателя нет наград</p>
-                                </div>
-                            ) : (
-                                <div className="aa-awards">
-                                    {stageGroups.map((group) =>
-                                        renderSection(group.items, group.name)
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Action bar */}
-                            {hasAnyAwards && (
-                                <div className="aa-action-bar">
-                                    <span className="aa-action-bar__hint">
-                                        Выбрано: {selectedItems.length}
-                                    </span>
-                                    <button
-                                        className="aa-action-bar__btn aa-action-bar__btn--freeze"
-                                        disabled={selectedItems.length === 0 || actionStatus === "loading"}
-                                        onClick={() => handleAction(false)}
-                                    >
-                                        ❄ Заморозить
-                                    </button>
-                                    <button
-                                        className="aa-action-bar__btn aa-action-bar__btn--unfreeze"
-                                        disabled={selectedItems.length === 0 || actionStatus === "loading"}
-                                        onClick={() => handleAction(true)}
-                                    >
-                                        🔥 Разморозить
-                                    </button>
-                                    {actionStatus === "success" && (
-                                        <span className="aa-action-bar__msg aa-action-bar__msg--ok">
-                                            ✓ {actionMsg}
-                                        </span>
-                                    )}
-                                    {actionStatus === "error" && (
-                                        <span className="aa-action-bar__msg aa-action-bar__msg--err">
-                                            ✗ {actionMsg}
-                                        </span>
-                                    )}
-                                </div>
-                            )}
-                        </>
-                    )}
-                </main>
-            </div>
-        </div>
+                                        <div className="rp-sticky-bar">
+                                            <span className="rp-muted-text">Выбрано: {selectedItems.length}</span>
+                                            {actionStatus === "success" && <span className="rp-hint rp-hint--ok" role="status">{actionMsg}</span>}
+                                            {actionStatus === "error" && <span className="rp-hint rp-hint--err" role="alert">{actionMsg}</span>}
+                                            <span className="rp-sticky-bar__spacer" />
+                                            <button type="button" className="rp-btn rp-btn--outline" disabled={selectedItems.length === 0 || actionStatus === "loading"} onClick={() => handleAction(false)}>Заморозить</button>
+                                            <button type="button" className="rp-btn rp-btn--primary" disabled={selectedItems.length === 0 || actionStatus === "loading"} onClick={() => handleAction(true)}>Разморозить</button>
+                                        </div>
+                                    </>
+                                )}
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+        </AdminPage>
     );
 }
 
