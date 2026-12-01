@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import YearSelector from "../components/YearSelector";
@@ -17,7 +17,7 @@ const OrganizationTeachersPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const { years, selectedYear, setSelectedYear, loading: yearsLoading } = useYears();
+  const { years, selectedYear, setSelectedYear, loading: yearsLoading } = useYears(id);
   const selectedYearId = selectedYear?.id ?? selectedYear?.yearId ?? null;
 
   const [sortStageId, setSortStageId] = useState(null);
@@ -261,7 +261,7 @@ const OrganizationTeachersPage = () => {
                               {teacher?.id ? (
                                 <Link
                                   className="rp-person__name"
-                                  to={`/user/${teacher.id}${selectedYearId ? `?yearId=${selectedYearId}` : ""}`}
+                                  to={`/user/${teacher.id}?orgId=${id}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`}
                                 >
                                   {name}
                                 </Link>

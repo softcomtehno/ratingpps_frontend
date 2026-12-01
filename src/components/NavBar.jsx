@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import api from '../services/api';
 import { Link, useLocation } from "react-router-dom";
 import useAuthToken from "../hooks/useAuthToken";
+import { getOrganizationId, reconcileOrganization, setOrganizationId } from "../services/organization";
 
 // Logo lives in /public; the file name has a space, so encode it for the URL
 const LOGO_SRC = encodeURI("/logo Int.png");
@@ -32,6 +33,8 @@ const barLinks = [
 
 const NavBar = () => {
   const [role, setRole] = useState("visitor");
+  const [organizations, setOrganizations] = useState([]);
+  const [organizationId, setOrganizationIdState] = useState(getOrganizationId());
   const [menuOpen, setMenuOpen] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
   const orgRef = useRef(null);
@@ -42,12 +45,23 @@ const NavBar = () => {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await api.get("/api/get/role", {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
+        // Без заголовка организации: сохранённый выбор мог устареть, и тогда
+        // бэкенд отказал бы в самом запросе, который нужен, чтобы его поправить.
+        const res = await api.get("/api/get/role", { skipOrganization: true });
+        const available = res?.data?.organizations ?? [];
         setRole(res?.data?.role ?? "visitor");
+        setOrganizations(available);
+
+        const before = getOrganizationId();
+        const chosen = reconcileOrganization(available);
+        setOrganizationIdState(chosen);
+        // Страница уже могла загрузить данные без выбранной организации.
+        if (chosen !== before && getOrganizationId() === chosen) {
+          window.location.reload();
+        }
       } catch {
         setRole("visitor");
+        setOrganizations([]);
       }
     };
 
