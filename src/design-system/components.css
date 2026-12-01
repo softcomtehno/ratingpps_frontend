@@ -506,3 +506,8 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-accordion__head[aria-expanded="true"] { border-bottom: 1px solid var(--border-soft); }
 .rp-icon--plus { background: var(--success-bg); color: var(--success); }
 .rp-icon--minus { background: var(--danger-bg-strong); color: var(--danger-strong); }
+.rp-accordion__aside { display: inline-flex; align-items: center; gap: var(--space-3); }
+.rp-inline-form { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.rp-inline-form .rp-input { flex: 1; min-width: 200px; }
+.rp-hint--ok { color: var(--success); font-weight: 600; }
+.rp-hint--err { color: var(--danger-strong); font-weight: 600; }

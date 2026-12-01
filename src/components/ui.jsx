@@ -1,3 +1,4 @@
+import { useState } from "react";
 import PropTypes from "prop-types";
 import NavBar from "./NavBar";
 
@@ -90,5 +91,61 @@ Field.propTypes = {
   required: PropTypes.bool,
   hint: PropTypes.node,
   full: PropTypes.bool,
+  children: PropTypes.node,
+};
+
+// Кнопка опасного действия: первое нажатие просит подтверждение, второе выполняет.
+export function ConfirmButton({ label, confirmLabel = "Подтвердить", busy, disabled, onConfirm, title }) {
+  const [armed, setArmed] = useState(false);
+  const click = () => {
+    if (!armed) { setArmed(true); return; }
+    setArmed(false);
+    onConfirm();
+  };
+  return (
+    <button
+      type="button"
+      className={`rp-btn rp-btn--sm ${armed ? "rp-btn--danger" : "rp-btn--danger-soft"}`}
+      disabled={busy || disabled}
+      aria-busy={busy}
+      title={armed ? "Нажмите ещё раз для подтверждения" : title}
+      onClick={click}
+      onBlur={() => setArmed(false)}
+    >
+      {busy ? "…" : armed ? confirmLabel : label}
+    </button>
+  );
+}
+ConfirmButton.propTypes = {
+  label: PropTypes.node.isRequired,
+  confirmLabel: PropTypes.node,
+  busy: PropTypes.bool,
+  disabled: PropTypes.bool,
+  onConfirm: PropTypes.func.isRequired,
+  title: PropTypes.string,
+};
+
+// Раскрывающаяся секция внутри карточки.
+export function Accordion({ title, count, open, onToggle, children }) {
+  return (
+    <section className="rp-card rp-accordion">
+      <button className="rp-accordion__head" type="button" aria-expanded={open} onClick={onToggle}>
+        <span className="rp-card__title">{title}</span>
+        <span className="rp-accordion__aside">
+          {count != null && <span className="rp-badge rp-badge--brand">{count}</span>}
+          <svg className="rp-accordion__chevron" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+      {open && <div className="rp-card__body rp-stack">{children}</div>}
+    </section>
+  );
+}
+Accordion.propTypes = {
+  title: PropTypes.node,
+  count: PropTypes.number,
+  open: PropTypes.bool,
+  onToggle: PropTypes.func,
   children: PropTypes.node,
 };

@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
 import api from '../../services/api';
-import NavBar from "../../components/NavBar";
+import { Page, Loading, Alert, Empty, ConfirmButton } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
-import AccountConf from "../../components/AccountConf";
 import YearSelector from "../../components/YearSelector";
 import useAuthToken from "../../hooks/useAuthToken";
 import { useYears } from "../../hooks/useYears";
-import "../../css/DirectorOffice.css";
-import "../../css/PrivateOfficeNew.css";
-import "../../css/Awards.css";
 
 export default function DirectorInstituteAwardsPage() {
     const token = useAuthToken();
@@ -64,7 +60,6 @@ export default function DirectorInstituteAwardsPage() {
 
     /* ── delete ── */
     const handleDelete = async (id) => {
-        if (!window.confirm("Удалить эту награду?")) return;
         setRow(id, { busy: true });
         try {
             await api.delete(`/api/director/institute/awards/${id}`, { headers });
@@ -96,141 +91,86 @@ export default function DirectorInstituteAwardsPage() {
     }, {});
 
     return (
-        <div className="private-office-contents">
-            <div className="header"><NavBar /></div>
-            <div className="private-office__main">
-                <AccountConf />
-                <div className="office">
-                    <DirectorStageNav />
+        <Page eyebrow="Кабинет директора" title="Награды института">
+            <DirectorStageNav />
 
-                    <div className="po-page">
-                        <h2 className="po-page-title">🏆 Награды института</h2>
-                        <YearSelector
-                            years={years}
-                            selectedYear={selectedYear}
-                            onChange={setSelectedYear}
-                            loading={yearsLoading}
-                        />
-                        {!isCurrentYearSelected && (
-                            <div className="po-alert" style={{ marginBottom: '12px' }}>
-                                Просмотр архивного года: редактирование и удаление отключены.
-                            </div>
-                        )}
-                        <p style={{ color: '#64748b', fontSize: '14px', marginBottom: '20px' }}>
-                            Здесь отображаются ваши загруженные документы. Вы можете редактировать, удалять и замораживать награды.
-                        </p>
+            <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
 
-                        {loading && <div className="po-loading"><div className="po-spinner" /><span>Загрузка...</span></div>}
-                        {error && !loading && <div className="po-alert po-alert--error">{error}</div>}
+            {!isCurrentYearSelected && (
+                <Alert kind="info">Просмотр архивного года: редактирование и удаление отключены.</Alert>
+            )}
 
-                        {!loading && !error && awards.length === 0 && (
-                            <div style={{ background: '#f8fafc', color: '#64748b', border: '1px dashed #cbd5e1', borderRadius: '12px', padding: '40px', textAlign: 'center' }}>
-                                <div style={{ fontSize: '48px', marginBottom: '12px' }}>📭</div>
-                                <p>Пока нет подтверждённых наград.<br />Загрузите ссылки в разделе «Вопросы института».</p>
-                            </div>
-                        )}
+            <p className="rp-muted-text">
+                Здесь отображаются ваши загруженные документы. Их можно редактировать, удалять и замораживать.
+            </p>
 
-                        {!loading && !error && awards.length > 0 && (
-                            <div className="awards-content">
-                                {Object.entries(titleGroups).map(([titleName, items]) => (
-                                    <div className="awards-title-block" key={titleName}>
-                                        <div className="awards-title-header" style={{ background: 'linear-gradient(to right, #f0fdf4, #dcfce7)', cursor: 'default' }}>
-                                            <span>🏅 {titleName}</span>
-                                            <span style={{ fontSize: '13px', color: '#16a34a', fontWeight: 600 }}>{items.length} шт.</span>
-                                        </div>
-                                        <div className="awards-subtitles">
-                                            {items.map((q) => {
-                                                const id = q.answerId ?? q.id;
-                                                const rs = rowState[id] || {};
-                                                const frozen = q.isActive === false;
-                                                return (
-                                                    <div
-                                                        className="awards-subtitle-row"
-                                                        key={id}
-                                                        style={{
-                                                            borderLeft: frozen ? '3px solid #94a3b8' : '3px solid #22c55e',
-                                                            opacity: frozen ? 0.7 : 1
-                                                        }}
-                                                    >
-                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                                                            <div>
-                                                                <span className="awards-subtitle-name">{q.subtitleName}</span>
-                                                                {q.point != null && (
-                                                                    <span style={{ marginLeft: '8px', fontSize: '12px', color: '#94a3b8', background: '#f1f5f9', borderRadius: '4px', padding: '2px 6px' }}>
-                                                                        {q.point} б.
-                                                                    </span>
-                                                                )}
-                                                                {frozen && (
-                                                                    <span style={{ marginLeft: '8px', fontSize: '11px', color: '#64748b', background: '#e2e8f0', borderRadius: '4px', padding: '2px 6px' }}>
-                                                                        ❄ Заморожена
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            {/* Action buttons */}
-                                                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                                                                <a href={q.answerLink} target="_blank" rel="noopener noreferrer"
-                                                                    style={{ color: '#3b82f6', fontSize: '13px', textDecoration: 'none', fontWeight: 600 }}>
-                                                                    ↗ Документ
-                                                                </a>
-                                                                <button
-                                                                    onClick={() => startEdit(q)}
-                                                                    disabled={rs.busy || !isCurrentYearSelected}
-                                                                    style={{ background: '#e0f2fe', color: '#0369a1', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '12px', cursor: 'pointer' }}>
-                                                                    ✏️ Изменить
-                                                                </button>
-                                                                <button
-                                                                    onClick={() => handleFreeze(id, frozen)}
-                                                                    disabled={rs.busy || !isCurrentYearSelected}
-                                                                    style={{ background: frozen ? '#dcfce7' : '#fef9c3', color: frozen ? '#15803d' : '#854d0e', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '12px', cursor: 'pointer' }}>
-                                                                    {frozen ? '🔥 Разморозить' : '❄ Заморозить'}
-                                                                </button>
-                                                                <button
-                                                                    onClick={() => handleDelete(id)}
-                                                                    disabled={rs.busy || !isCurrentYearSelected}
-                                                                    style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '6px', padding: '4px 10px', fontSize: '12px', cursor: 'pointer' }}>
-                                                                    🗑 Удалить
-                                                                </button>
-                                                            </div>
-                                                        </div>
+            {loading && <Loading />}
+            {error && !loading && <Alert kind="error">{error}</Alert>}
 
-                                                        {/* Edit mode */}
-                                                        {rs.editing && (
-                                                            <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
-                                                                <input
-                                                                    className="awards-subtitle-input"
-                                                                    type="text"
-                                                                    value={rs.editValue || ""}
-                                                                    onChange={e => setRow(id, { editValue: e.target.value })}
-                                                                    placeholder="Новая ссылка..."
-                                                                    style={{ flex: 1, minWidth: '180px' }}
-                                                                    disabled={rs.busy}
-                                                                />
-                                                                <button className="awards-submit-btn" onClick={() => saveEdit(id)} disabled={rs.busy} style={{ padding: '6px 14px', fontSize: '13px' }}>
-                                                                    {rs.busy ? "…" : "✓ Сохранить"}
-                                                                </button>
-                                                                <button className="awards-back-btn" onClick={() => cancelEdit(id)} disabled={rs.busy} style={{ padding: '6px 14px', fontSize: '13px' }}>
-                                                                    Отмена
-                                                                </button>
-                                                            </div>
-                                                        )}
+            {!loading && !error && awards.length === 0 && (
+                <Empty>Пока нет подтверждённых наград. Загрузите ссылки в разделе «Вопросы института».</Empty>
+            )}
 
-                                                        {/* Feedback */}
-                                                        {rs.msg && (
-                                                            <div style={{ marginTop: '6px', fontSize: '13px', color: rs.msgType === 'ok' ? '#16a34a' : '#dc2626', fontWeight: 600 }}>
-                                                                {rs.msg}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+            {!loading && !error && Object.entries(titleGroups).map(([titleName, items]) => (
+                <section className="rp-card" key={titleName}>
+                    <div className="rp-card__head">
+                        <h2 className="rp-card__title">{titleName}</h2>
+                        <span className="rp-badge rp-badge--brand">{items.length}</span>
                     </div>
-                </div>
-            </div>
-        </div>
+                    <div className="rp-card__body">
+                        <div className="rp-list">
+                            {items.map((q) => {
+                                const id = q.answerId ?? q.id;
+                                const rs = rowState[id] || {};
+                                const frozen = q.isActive === false;
+                                return (
+                                    <div key={id} className={`rp-list-card rp-award${frozen ? " is-frozen" : ""}`}>
+                                        <div className="rp-award__top">
+                                            <div className="rp-list-card__main">
+                                                <div className="rp-list-card__title">{q.subtitleName}</div>
+                                                <div className="rp-list-card__sub">
+                                                    {q.point != null && <span>{q.point} б. · </span>}
+                                                    {q.answerLink && <a className="rp-award__link" href={q.answerLink} target="_blank" rel="noopener noreferrer">Открыть документ ↗</a>}
+                                                </div>
+                                            </div>
+                                            <div className="rp-list-card__aside">
+                                                {frozen && <span className="rp-badge rp-badge--warning">Заморожена</span>}
+                                                <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => startEdit(q)} disabled={rs.busy || !isCurrentYearSelected}>Изменить</button>
+                                                <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => handleFreeze(id, frozen)} disabled={rs.busy || !isCurrentYearSelected}>
+                                                    {frozen ? "Разморозить" : "Заморозить"}
+                                                </button>
+                                                <ConfirmButton label="Удалить" busy={!!rs.busy} disabled={!isCurrentYearSelected} onConfirm={() => handleDelete(id)} />
+                                            </div>
+                                        </div>
+
+                                        {rs.editing && (
+                                            <div className="rp-inline-form">
+                                                <input
+                                                    className="rp-input rp-input--sm"
+                                                    type="text"
+                                                    value={rs.editValue || ""}
+                                                    onChange={(e) => setRow(id, { editValue: e.target.value })}
+                                                    placeholder="Новая ссылка…"
+                                                    aria-label="Новая ссылка"
+                                                    disabled={rs.busy}
+                                                />
+                                                <button type="button" className="rp-btn rp-btn--sm rp-btn--primary" onClick={() => saveEdit(id)} disabled={rs.busy} aria-busy={!!rs.busy}>
+                                                    {rs.busy ? "Сохранение…" : "Сохранить"}
+                                                </button>
+                                                <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => cancelEdit(id)} disabled={rs.busy}>Отмена</button>
+                                            </div>
+                                        )}
+
+                                        {rs.msg && (
+                                            <span className={`rp-hint ${rs.msgType === "ok" ? "rp-hint--ok" : "rp-hint--err"}`} role="status">{rs.msg}</span>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+            ))}
+        </Page>
     );
 }
