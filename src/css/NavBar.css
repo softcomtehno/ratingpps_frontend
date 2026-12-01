@@ -42,18 +42,92 @@
   text-align: center;
 }
 
-.nav__org-select {
-  max-width: 220px;
-  padding: 6px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 6px;
-  background: transparent;
-  color: #fff;
-  font-size: 16px;
+.org-select {
+  position: relative;
 }
 
-.nav__org-select option {
+.org-select__btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.org-select__btn:hover,
+.org-select__btn--open {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #fff;
+}
+
+.org-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.org-select__chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.org-select__btn--open .org-select__chevron {
+  transform: rotate(180deg);
+}
+
+.org-select__list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 100;
+  min-width: 100%;
+  width: max-content;
+  max-width: 300px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+  animation: org-select-in 0.12s ease-out;
+}
+
+.org-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 12px;
+  border-radius: 8px;
   color: #0f172a;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.org-select__option:hover {
+  background: #f1f5f9;
+}
+
+.org-select__option--active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.org-select__check {
+  color: #1d4ed8;
+}
+
+@keyframes org-select-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .hamburger-menu {
@@ -161,8 +235,9 @@
     display: none;
   }
 
-  .nav__org-select {
-    max-width: 140px;
+  .org-select__btn {
+    max-width: 150px;
+    padding: 6px 10px;
     font-size: 14px;
   }
 

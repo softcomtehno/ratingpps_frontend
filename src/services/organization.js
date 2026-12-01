@@ -25,8 +25,7 @@ export function setOrganizationId(id) {
 
 /**
  * Приводит сохранённый выбор в соответствие со списком доступных организаций.
- * Учителю нескольких организаций по умолчанию выбирается первая; супер-админ
- * без выбора видит все организации сразу.
+ * Если сохранённый выбор не подходит, выбирается первая доступная организация.
  */
 export function reconcileOrganization(organizations, isSuperAdmin) {
   const ids = (organizations ?? []).map((o) => String(o.id));
@@ -36,7 +35,7 @@ export function reconcileOrganization(organizations, isSuperAdmin) {
     return stored;
   }
 
-  const fallback = !isSuperAdmin && ids.length > 1 ? ids[0] : null;
+  const fallback = ids.length > 1 ? ids[0] : null;
   setOrganizationId(fallback);
 
   return fallback;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from '../services/api';
 import { Link } from "react-router-dom";
 import useAuthToken from "../hooks/useAuthToken";
@@ -10,6 +10,8 @@ const NavBar = () => {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [organizationId, setOrganizationIdState] = useState(getOrganizationId());
   const [menuOpen, setMenuOpen] = useState(false);
+  const [orgOpen, setOrgOpen] = useState(false);
+  const orgRef = useRef(null);
   const token = useAuthToken();
 
   useEffect(() => {
@@ -40,6 +42,21 @@ const NavBar = () => {
 
     load();
   }, [token]);
+
+  // Закрываем список организаций по клику вне него и по Escape
+  useEffect(() => {
+    if (!orgOpen) return undefined;
+    const onDown = (e) => {
+      if (orgRef.current && !orgRef.current.contains(e.target)) setOrgOpen(false);
+    };
+    const onKey = (e) => e.key === "Escape" && setOrgOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [orgOpen]);
 
   // Меню для ролей (чтобы не дублировать 4 раза одно и то же)
   const menuByRole = {
@@ -75,8 +92,12 @@ const NavBar = () => {
   const burgerItems = menuByRole[role] ?? menuByRole.visitor;
   const canSwitch = organizations.length > 1;
 
+  const currentOrg = organizations.find((o) => String(o.id) === String(organizationId));
+
   const switchOrganization = (value) => {
-    setOrganizationId(value || null);
+    setOrgOpen(false);
+    if (String(value) === String(organizationId)) return;
+    setOrganizationId(value);
     window.location.reload();
   };
 
@@ -94,17 +115,40 @@ const NavBar = () => {
 
           {canSwitch && (
             <li>
-              <select
-                className="nav__org-select"
-                aria-label="Организация"
-                value={organizationId ?? ""}
-                onChange={(e) => switchOrganization(e.target.value)}
-              >
-                {isSuperAdmin && <option value="">Все организации</option>}
-                {organizations.map((o) => (
-                  <option key={o.id} value={String(o.id)}>{o.name}</option>
-                ))}
-              </select>
+              <div className="org-select" ref={orgRef}>
+                <button
+                  type="button"
+                  className={`org-select__btn ${orgOpen ? "org-select__btn--open" : ""}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={orgOpen}
+                  aria-label="Организация"
+                  onClick={() => setOrgOpen((v) => !v)}
+                >
+                  <span className="org-select__value">{currentOrg?.name ?? "Выберите организацию"}</span>
+                  <svg className="org-select__chevron" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+                {orgOpen && (
+                  <ul className="org-select__list" role="listbox">
+                    {organizations.map((o) => {
+                      const active = String(o.id) === String(organizationId);
+                      return (
+                        <li
+                          key={o.id}
+                          role="option"
+                          aria-selected={active}
+                          className={`org-select__option ${active ? "org-select__option--active" : ""}`}
+                          onClick={() => switchOrganization(o.id)}
+                        >
+                          <span>{o.name}</span>
+                          {active && <span className="org-select__check">✓</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             </li>
           )}
 
