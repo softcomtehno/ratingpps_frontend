@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
+import { Link } from "react-router-dom";
 import NavBar from "./NavBar";
 
 // Каркас страницы на дизайн-системе: навбар, контейнер, заголовок.
@@ -95,7 +96,7 @@ Field.propTypes = {
 };
 
 // Кнопка опасного действия: первое нажатие просит подтверждение, второе выполняет.
-export function ConfirmButton({ label, confirmLabel = "Подтвердить", busy, disabled, onConfirm, title }) {
+export function ConfirmButton({ label, confirmLabel = "Подтвердить", tone = "danger", busy, disabled, onConfirm, title }) {
   const [armed, setArmed] = useState(false);
   const click = () => {
     if (!armed) { setArmed(true); return; }
@@ -105,7 +106,7 @@ export function ConfirmButton({ label, confirmLabel = "Подтвердить", 
   return (
     <button
       type="button"
-      className={`rp-btn rp-btn--sm ${armed ? "rp-btn--danger" : "rp-btn--danger-soft"}`}
+      className={`rp-btn rp-btn--sm ${tone === "danger" ? (armed ? "rp-btn--danger" : "rp-btn--danger-soft") : (armed ? "rp-btn--primary" : "rp-btn--outline")}`}
       disabled={busy || disabled}
       aria-busy={busy}
       title={armed ? "Нажмите ещё раз для подтверждения" : title}
@@ -119,6 +120,7 @@ export function ConfirmButton({ label, confirmLabel = "Подтвердить", 
 ConfirmButton.propTypes = {
   label: PropTypes.node.isRequired,
   confirmLabel: PropTypes.node,
+  tone: PropTypes.oneOf(["danger", "neutral"]),
   busy: PropTypes.bool,
   disabled: PropTypes.bool,
   onConfirm: PropTypes.func.isRequired,
@@ -148,4 +150,56 @@ Accordion.propTypes = {
   open: PropTypes.bool,
   onToggle: PropTypes.func,
   children: PropTypes.node,
+};
+
+// Страница админки: тот же каркас + ссылка обратно в панель.
+export function AdminPage({ title, eyebrow = "Панель администратора", actions, children }) {
+  return (
+    <Page
+      eyebrow={eyebrow}
+      title={title}
+      actions={
+        <>
+          {actions}
+          <Link to="/admin" className="rp-btn rp-btn--outline rp-btn--sm">← В панель</Link>
+        </>
+      }
+    >
+      {children}
+    </Page>
+  );
+}
+AdminPage.propTypes = {
+  title: PropTypes.node,
+  eyebrow: PropTypes.node,
+  actions: PropTypes.node,
+  children: PropTypes.node,
+};
+
+// Модальное окно: закрывается по Esc и клику на фон.
+export function Modal({ title, onClose, children, footer }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="rp-modal rp-root" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="rp-modal__dialog rp-card" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
+        <div className="rp-card__head">
+          <h2 className="rp-card__title">{title}</h2>
+          <button type="button" className="rp-icon-btn" aria-label="Закрыть" onClick={onClose}>✕</button>
+        </div>
+        <div className="rp-card__body rp-stack">{children}</div>
+        {footer && <div className="rp-card__foot">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+Modal.propTypes = {
+  title: PropTypes.node,
+  onClose: PropTypes.func.isRequired,
+  children: PropTypes.node,
+  footer: PropTypes.node,
 };

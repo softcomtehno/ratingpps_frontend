@@ -511,3 +511,15 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-inline-form .rp-input { flex: 1; min-width: 200px; }
 .rp-hint--ok { color: var(--success); font-weight: 600; }
 .rp-hint--err { color: var(--danger-strong); font-weight: 600; }
+.rp-expert-grid { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: var(--space-5); align-items: start; }
+@media (max-width: 900px) { .rp-expert-grid { grid-template-columns: 1fr; } }
+.rp-expert-search { position: relative; }
+.rp-expert-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20; margin: 0; padding: var(--space-2); list-style: none; max-height: 260px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); }
+.rp-expert-none { padding: var(--space-3); text-align: center; }
+.rp-expert-chip { height: auto; padding: 4px 4px 4px var(--space-3); justify-content: space-between; }
+.rp-list-card--current { border-color: var(--brand-ink); background: var(--navy-50); }
+.rp-list-card--current:hover { background: var(--navy-50); border-color: var(--brand-ink); }
+.rp-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: var(--space-4); background: rgba(15, 23, 42, .55); overflow-y: auto; }
+.rp-modal__dialog { width: 100%; max-width: 440px; box-shadow: var(--shadow-xl); overflow: visible; }
+.rp-modal__dialog.rp-modal__dialog--wide { max-width: 640px; }
+.rp-org-card__placeholder { display: grid; place-items: center; color: var(--navy-700); font: 700 28px/1 var(--font-sans); }

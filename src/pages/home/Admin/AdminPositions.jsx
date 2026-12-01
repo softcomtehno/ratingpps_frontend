@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import NavBar from "../../../components/NavBar";
+import { AdminPage, Alert, Loading, Empty } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
 import api from "../../../services/api";
-import "../../../css/AdminDirectors.css";
 
 export default function AdminPositions() {
   const token = useAuthToken();
@@ -90,73 +89,57 @@ export default function AdminPositions() {
   };
 
   return (
-    <div className="ad-root">
-      <div className="header"><NavBar /></div>
-      <div className="ad-container">
-        <div className="ad-header">
-          <div className="ad-header__left">
-            <h1 className="ad-title">Управление должностями</h1>
-            <p className="ad-subtitle">Добавление и редактирование позиций преподавателей</p>
-          </div>
-        </div>
-
-        <div className="ad-card" style={{ padding: 20, marginBottom: 16 }}>
-          <h3 style={{ marginTop: 0, marginBottom: 12, color: "#1e293b" }}>Добавить должность</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 220px auto", gap: 10 }}>
-            <input
-              className="ad-select"
-              placeholder="Название должности"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <input
-              className="ad-select"
-              placeholder="Сокращение (необязательно)"
-              value={reduction}
-              onChange={(e) => setReduction(e.target.value)}
-            />
-            <button className="ad-btn ad-btn--confirm" onClick={handleCreate} disabled={saving}>
-              {saving ? "..." : "Добавить"}
+    <AdminPage title="Должности" eyebrow="Добавление и редактирование позиций преподавателей">
+      <section className="rp-card">
+        <div className="rp-card__head"><h2 className="rp-card__title">Добавить должность</h2></div>
+        <div className="rp-card__body">
+          <div className="rp-inline-form">
+            <input className="rp-input" placeholder="Название должности" aria-label="Название должности" value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="rp-input" placeholder="Сокращение (необязательно)" aria-label="Сокращение" value={reduction} onChange={(e) => setReduction(e.target.value)} />
+            <button type="button" className="rp-btn rp-btn--primary" onClick={handleCreate} disabled={saving || !name.trim()} aria-busy={saving}>
+              {saving ? "Добавление…" : "Добавить"}
             </button>
           </div>
         </div>
+      </section>
 
-        {error && <div className="ad-alert ad-alert--error">{error}</div>}
+      {error && <Alert kind="error" onClose={() => setError("")}>{error}</Alert>}
 
-        {loading ? (
-          <div className="ad-empty"><p>Загрузка...</p></div>
-        ) : positions.length === 0 ? (
-          <div className="ad-empty"><p>Список должностей пуст</p></div>
-        ) : (
-          <div className="ad-card" style={{ padding: 20 }}>
-            <div className="ad-directors-list">
+      {loading ? (
+        <Loading />
+      ) : positions.length === 0 ? (
+        <Empty>Список должностей пуст</Empty>
+      ) : (
+        <section className="rp-card">
+          <div className="rp-card__body">
+            <div className="rp-list">
               {positions.map((position) => (
-                <div key={position.id} className="ad-director-row">
+                <div key={position.id} className="rp-list-card">
                   {editingId === position.id ? (
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 220px auto auto", gap: 10, width: "100%" }}>
-                      <input className="ad-select" value={editName} onChange={(e) => setEditName(e.target.value)} />
-                      <input className="ad-select" value={editReduction} onChange={(e) => setEditReduction(e.target.value)} />
-                      <button className="ad-btn ad-btn--confirm" onClick={saveEdit} disabled={editSaving}>{editSaving ? "..." : "Сохранить"}</button>
-                      <button className="ad-btn ad-btn--cancel" onClick={cancelEdit} disabled={editSaving}>Отмена</button>
+                    <div className="rp-inline-form" style={{ width: "100%" }}>
+                      <input className="rp-input rp-input--sm" aria-label="Название" value={editName} onChange={(e) => setEditName(e.target.value)} />
+                      <input className="rp-input rp-input--sm" aria-label="Сокращение" value={editReduction} onChange={(e) => setEditReduction(e.target.value)} />
+                      <button type="button" className="rp-btn rp-btn--sm rp-btn--primary" onClick={saveEdit} disabled={editSaving} aria-busy={editSaving}>{editSaving ? "Сохранение…" : "Сохранить"}</button>
+                      <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={cancelEdit} disabled={editSaving}>Отмена</button>
                     </div>
                   ) : (
                     <>
-                      <div className="ad-director-row__info">
-                        <span className="ad-director-row__avatar">{(position.name || "?")[0]}</span>
-                        <div>
-                          <p className="ad-director-row__name">{position.name}</p>
-                          <p className="ad-director-row__email">{position.reduction || "Без сокращения"}</p>
-                        </div>
+                      <div className="rp-list-card__icon">{(position.name || "?")[0]}</div>
+                      <div className="rp-list-card__main">
+                        <div className="rp-list-card__title">{position.name}</div>
+                        <div className="rp-list-card__sub">{position.reduction || "Без сокращения"}</div>
                       </div>
-                      <button className="ad-btn ad-btn--main" onClick={() => startEdit(position)}>Редактировать</button>
+                      <div className="rp-list-card__aside">
+                        <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => startEdit(position)}>Редактировать</button>
+                      </div>
                     </>
                   )}
                 </div>
               ))}
             </div>
           </div>
-        )}
-      </div>
-    </div>
+        </section>
+      )}
+    </AdminPage>
   );
 }
