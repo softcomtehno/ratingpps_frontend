@@ -8,61 +8,50 @@ import PropTypes from "prop-types";
  *   selectedYear — текущий выбранный год
  *   onChange     — callback(year) при изменении
  *   loading      — флаг загрузки
+ *
+ * Styles: design-system classes rp-years / rp-chip (src/design-system/components.css).
  */
+
+// Inline icons (stroke = currentColor so they follow the chip's text colour)
+const CalendarIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <rect x="3" y="4.5" width="14" height="12" rx="2" />
+    <path d="M3 8.5h14M7 3v3M13 3v3" />
+  </svg>
+);
+
+const LockIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <rect x="4.5" y="9" width="11" height="8" rx="2" />
+    <path d="M7 9V6.5a3 3 0 016 0V9" />
+  </svg>
+);
+
 function YearSelector({ years, selectedYear, onChange, loading }) {
   if (loading || !years || years.length === 0) return null;
 
   return (
-    <div
-      id="year-selector"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        flexWrap: "wrap",
-        margin: "0 0 18px 0",
-      }}
-    >
-      <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 500, whiteSpace: "nowrap" }}>
-        📅 Учебный год:
+    <div id="year-selector" className="rp-years rp-root" role="group" aria-label="Учебный год" style={{ marginBottom: 18 }}>
+      <span className="rp-years__label">
+        <CalendarIcon />
+        Учебный год
       </span>
-      <div
-        style={{
-          display: "flex",
-          gap: "6px",
-          flexWrap: "wrap",
-        }}
-      >
+      <div className="rp-years__list">
         {years.map((year) => {
           const isSelected = selectedYear?.id === year.id;
           return (
             <button
               key={year.id}
               id={`year-btn-${year.id}`}
+              type="button"
+              className={`rp-chip${year.isLocked ? " is-archived" : ""}`}
+              aria-pressed={isSelected}
               onClick={() => onChange(year)}
               title={year.isLocked ? "Год закрыт (архив)" : "Выбрать год"}
-              style={{
-                padding: "5px 14px",
-                borderRadius: "20px",
-                border: isSelected ? "2px solid #2563eb" : "1px solid #cbd5e1",
-                background: isSelected ? "#2563eb" : "#f8fafc",
-                color: isSelected ? "#fff" : "#475569",
-                fontWeight: isSelected ? 700 : 500,
-                fontSize: "13px",
-                cursor: "pointer",
-                transition: "all 0.15s",
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
             >
+              {year.isLocked && <LockIcon />}
               {year.name}
-              {year.isCurrent && !isSelected && (
-                <span style={{ fontSize: "10px", color: "#2563eb" }}>●</span>
-              )}
-              {year.isLocked && (
-                <span style={{ fontSize: "10px", opacity: 0.7 }}>🔒</span>
-              )}
+              {year.isCurrent && <span className="rp-chip__tag">текущий</span>}
             </button>
           );
         })}
