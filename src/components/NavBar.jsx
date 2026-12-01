@@ -7,7 +7,6 @@ import { getOrganizationId, reconcileOrganization, setOrganizationId } from "../
 const NavBar = () => {
   const [role, setRole] = useState("visitor");
   const [organizations, setOrganizations] = useState([]);
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [organizationId, setOrganizationIdState] = useState(getOrganizationId());
   const [menuOpen, setMenuOpen] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
@@ -22,13 +21,11 @@ const NavBar = () => {
         // бэкенд отказал бы в самом запросе, который нужен, чтобы его поправить.
         const res = await api.get("/api/get/role", { skipOrganization: true });
         const available = res?.data?.organizations ?? [];
-        const superAdmin = Boolean(res?.data?.isSuperAdmin);
         setRole(res?.data?.role ?? "visitor");
         setOrganizations(available);
-        setIsSuperAdmin(superAdmin);
 
         const before = getOrganizationId();
-        const chosen = reconcileOrganization(available, superAdmin);
+        const chosen = reconcileOrganization(available);
         setOrganizationIdState(chosen);
         // Страница уже могла загрузить данные без выбранной организации.
         if (chosen !== before && getOrganizationId() === chosen) {

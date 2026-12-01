@@ -27,7 +27,7 @@ export function setOrganizationId(id) {
  * Приводит сохранённый выбор в соответствие со списком доступных организаций.
  * Если сохранённый выбор не подходит, выбирается первая доступная организация.
  */
-export function reconcileOrganization(organizations, isSuperAdmin) {
+export function reconcileOrganization(organizations) {
   const ids = (organizations ?? []).map((o) => String(o.id));
   const stored = getOrganizationId();
 
