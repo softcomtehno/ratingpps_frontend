@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
-import NavBar from "../../../components/NavBar";
+import { AdminPage, Alert, Loading, Empty, Modal, Field, ConfirmButton } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
-import "../../../css/AdminInstituteQuestions.css";
 
 const EMPTY_TITLE = { titleName: "", isActive: true };
 const EMPTY_SUB = { subtitleName: "", point: "" };
@@ -101,7 +100,6 @@ export default function AdminInstituteQuestions() {
     };
 
     const handleDeleteTitle = async (titleId) => {
-        if (!window.confirm("Удалить заголовок? Все связанные подзаголовки тоже будут удалены.")) return;
         setDeletingTitleId(titleId); setGlobalError("");
         try {
             await api.delete(`/api/admin/institute/question/title/${titleId}`, { headers: authHeader });
@@ -152,7 +150,6 @@ export default function AdminInstituteQuestions() {
     };
 
     const handleDeleteSub = async (subtitleId) => {
-        if (!window.confirm("Удалить этот подзаголовок?")) return;
         setDeletingSubId(subtitleId); setGlobalError("");
         try {
             await api.delete(`/api/admin/institute/question/subtitle/${subtitleId}`, { headers: authHeader });
@@ -168,231 +165,123 @@ export default function AdminInstituteQuestions() {
         : [];
 
     /* ── Render ────────────────────────────────────────────────── */
+    const modalFooter = (onClose, onSave, saving) => (
+        <>
+            <button type="button" className="rp-btn rp-btn--outline" onClick={onClose} disabled={saving}>Отмена</button>
+            <button type="button" className="rp-btn rp-btn--primary" onClick={onSave} disabled={saving} aria-busy={saving}>
+                {saving ? "Сохранение…" : "Сохранить"}
+            </button>
+        </>
+    );
+
     return (
-        <div className="aiq-root">
-            <div className="header"><NavBar /></div>
+        <AdminPage title="Вопросы институтов" eyebrow="Заголовки и подзаголовки для оценки институтов">
+            <nav className="rp-crumbs" aria-label="Путь">
+                <button type="button" className="rp-chip" aria-pressed={!selectedTitle} onClick={() => setSelectedTitle(null)}>Заголовки</button>
+                {selectedTitle && (
+                    <>
+                        <span aria-hidden="true" className="rp-muted">›</span>
+                        <span className="rp-chip" aria-pressed="true">{selectedTitle.titleName}</span>
+                    </>
+                )}
+            </nav>
 
-            <div className="aiq-container">
-                {/* Page header */}
-                <div className="aiq-page-header">
-                    <div>
-                        <h1 className="aiq-page-title">
-                            <span>📝</span> Вопросы институтов
-                        </h1>
-                        <p className="aiq-page-subtitle">
-                            Управление заголовками и подзаголовками для оценки институтов
-                        </p>
-                    </div>
-                    {/* breadcrumb nav */}
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        <button
-                            className={`aiq-btn ${!selectedTitle ? 'aiq-btn--confirm' : 'aiq-btn--cancel'}`}
-                            onClick={() => setSelectedTitle(null)}
-                        >
-                            📋 Заголовки
-                        </button>
-                        {selectedTitle && (
-                            <>
-                                <span style={{ color: '#94a3b8' }}>›</span>
-                                <button className="aiq-btn aiq-btn--confirm" style={{ pointerEvents: 'none' }}>
-                                    📄 {selectedTitle.titleName}
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </div>
+            {globalError && <Alert kind="error" onClose={() => setGlobalError("")}>{globalError}</Alert>}
 
-                {globalError && <div className="aiq-alert aiq-alert--error">✗ {globalError}</div>}
-
-                {loading ? (
-                    <div className="aiq-empty">
-                        <span className="aiq-empty__icon">⏳</span>
-                        <p>Загрузка...</p>
-                    </div>
-                ) : selectedTitle ? (
-                    /* ═══════════ SUBTITLES DRILL-DOWN ═══════════ */
-                    <section className="aiq-panel" style={{
-                        borderTop: '3px solid #3b82f6',
-                        background: 'linear-gradient(to bottom, #f0f7ff, #fff)'
-                    }}>
-                        {/* breadcrumb header */}
-                        <div className="aiq-panel__header">
-                            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                                <button
-                                    className="aiq-btn aiq-btn--cancel"
-                                    onClick={() => setSelectedTitle(null)}
-                                    style={{ padding: "6px 12px" }}
-                                >
-                                    ← Назад
-                                </button>
-                                <div>
-                                    <h2 className="aiq-panel__title">{selectedTitle.titleName}</h2>
-                                    <span className="aiq-panel__count">{activeSubs.length} подзаголовков</span>
-                                </div>
-                            </div>
-                            <button className="aiq-btn aiq-btn--main" onClick={openAddSub}>+ Добавить</button>
+            {loading ? (
+                <Loading />
+            ) : selectedTitle ? (
+                <section className="rp-card">
+                    <div className="rp-card__head">
+                        <div>
+                            <h2 className="rp-card__title">{selectedTitle.titleName}</h2>
+                            <p className="rp-card__sub">{activeSubs.length} подзаголовков</p>
                         </div>
-
+                        <div className="rp-inline-form">
+                            <button type="button" className="rp-btn rp-btn--outline rp-btn--sm" onClick={() => setSelectedTitle(null)}>← Назад</button>
+                            <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={openAddSub}>+ Добавить</button>
+                        </div>
+                    </div>
+                    <div className="rp-card__body">
                         {activeSubs.length === 0 ? (
-                            <div className="aiq-empty-inline">Подзаголовки не найдены</div>
+                            <Empty>Подзаголовки не найдены</Empty>
                         ) : (
-                            <div className="aiq-list">
-                                {activeSubs.map(s => (
-                                    <div key={s.subtitleId} className="aiq-row">
-                                        <div className="aiq-row__info">
-                                            <span className="aiq-badge aiq-badge--point">{s.point} б.</span>
-                                            <span className="aiq-row__name">{s.subtitleName}</span>
-                                        </div>
-                                        <div className="aiq-row__actions">
-                                            <button className="aiq-btn aiq-btn--edit" onClick={() => openEditSub(s)}>✏️ Изменить</button>
-                                            <button
-                                                className="aiq-btn aiq-btn--delete"
-                                                disabled={deletingSubId === s.subtitleId}
-                                                onClick={() => handleDeleteSub(s.subtitleId)}
-                                            >
-                                                {deletingSubId === s.subtitleId ? "..." : "Удалить"}
-                                            </button>
+                            <div className="rp-list">
+                                {activeSubs.map((sub) => (
+                                    <div key={sub.subtitleId} className="rp-list-card">
+                                        <span className="rp-badge rp-badge--brand">{sub.point} б.</span>
+                                        <div className="rp-list-card__main"><div className="rp-list-card__title">{sub.subtitleName}</div></div>
+                                        <div className="rp-list-card__aside">
+                                            <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openEditSub(sub)}>Изменить</button>
+                                            <ConfirmButton label="Удалить" busy={deletingSubId === sub.subtitleId} onConfirm={() => handleDeleteSub(sub.subtitleId)} />
                                         </div>
                                     </div>
                                 ))}
                             </div>
                         )}
-                    </section>
-                ) : (
-                    /* ═══════════ TITLES LIST ═══════════ */
-                    <section className="aiq-panel">
-                        <div className="aiq-panel__header">
-                            <div>
-                                <h2 className="aiq-panel__title">Заголовки</h2>
-                                <span className="aiq-panel__count">{titles.length} шт.</span>
-                            </div>
-                            <button className="aiq-btn aiq-btn--main" onClick={openAddTitle}>+ Добавить</button>
+                    </div>
+                </section>
+            ) : (
+                <section className="rp-card">
+                    <div className="rp-card__head">
+                        <div>
+                            <h2 className="rp-card__title">Заголовки</h2>
+                            <p className="rp-card__sub">{titles.length} шт.</p>
                         </div>
-
+                        <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={openAddTitle}>+ Добавить</button>
+                    </div>
+                    <div className="rp-card__body">
                         {titles.length === 0 ? (
-                            <div className="aiq-empty-inline">Заголовки не найдены</div>
+                            <Empty>Заголовки не найдены</Empty>
                         ) : (
-                            <div className="aiq-list">
-                                {titles.map(t => {
-                                    const subCount = subtitles.filter(s => s.titleId === t.titleId).length;
+                            <div className="rp-list">
+                                {titles.map((t) => {
+                                    const subCount = subtitles.filter((x) => x.titleId === t.titleId).length;
                                     return (
-                                        <div
-                                            key={t.titleId}
-                                            className="aiq-row aiq-row--clickable"
-                                            onClick={() => setSelectedTitle(t)}
-                                        >
-                                            <div className="aiq-row__info">
-                                                <span className={`aiq-badge ${t.isActive ? "aiq-badge--active" : "aiq-badge--inactive"}`}>
-                                                    {t.isActive ? "Активен" : "Неактивен"}
-                                                </span>
-                                                <span className="aiq-row__name">{t.titleName}</span>
-                                                <span className="aiq-row__meta">{subCount} подзаголовков →</span>
-                                            </div>
-                                            <div className="aiq-row__actions" onClick={e => e.stopPropagation()}>
-                                                <button className="aiq-btn aiq-btn--edit" onClick={() => openEditTitle(t)}>✏️ Изменить</button>
-                                                <button
-                                                    className="aiq-btn aiq-btn--delete"
-                                                    disabled={deletingTitleId === t.titleId}
-                                                    onClick={() => handleDeleteTitle(t.titleId)}
-                                                >
-                                                    {deletingTitleId === t.titleId ? "..." : "Удалить"}
-                                                </button>
+                                        <div key={t.titleId} className="rp-list-card">
+                                            <button type="button" className="rp-list-card__main rp-linkish" onClick={() => setSelectedTitle(t)}>
+                                                <span className="rp-list-card__title">{t.titleName}</span>
+                                                <span className="rp-list-card__sub">{subCount} подзаголовков →</span>
+                                            </button>
+                                            <div className="rp-list-card__aside">
+                                                <span className={`rp-badge ${t.isActive ? "rp-badge--active" : "rp-badge--inactive"}`}>{t.isActive ? "Активен" : "Неактивен"}</span>
+                                                <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openEditTitle(t)}>Изменить</button>
+                                                <ConfirmButton label="Удалить" busy={deletingTitleId === t.titleId} onConfirm={() => handleDeleteTitle(t.titleId)} title="Удалит заголовок и все его подзаголовки" />
                                             </div>
                                         </div>
                                     );
                                 })}
                             </div>
                         )}
-                    </section>
-                )}
-            </div>
+                    </div>
+                </section>
+            )}
 
-            {/* ══════════ TITLE MODAL ══════════ */}
             {titleModal && (
-                <div className="aiq-overlay" onClick={closeTitleModal}>
-                    <div className="aiq-modal" onClick={e => e.stopPropagation()}>
-                        <div className="aiq-modal__header">
-                            <h3 className="aiq-modal__title">
-                                {titleModal === "add" ? "Новый заголовок" : "Редактировать заголовок"}
-                            </h3>
-                            <button className="aiq-modal__close" onClick={closeTitleModal}>✕</button>
-                        </div>
-                        <div className="aiq-modal__body">
-                            <label className="aiq-label" htmlFor="title-name">Название</label>
-                            <input
-                                id="title-name"
-                                name="titleName"
-                                className="aiq-input"
-                                type="text"
-                                placeholder="Введите название..."
-                                value={titleForm.titleName}
-                                onChange={e => setTitleForm(f => ({ ...f, titleName: e.target.value }))}
-                            />
-                            <label className="aiq-label aiq-label--toggle">
-                                <span>Статус</span>
-                            </label>
-                            <div
-                                className={`aiq-toggle ${titleForm.isActive ? "aiq-toggle--on" : ""}`}
-                                onClick={() => setTitleForm(f => ({ ...f, isActive: !f.isActive }))}
-                            >
-                                <div className="aiq-toggle__thumb" />
-                                <span className="aiq-toggle__label">{titleForm.isActive ? "Активен" : "Неактивен"}</span>
-                            </div>
-                            {titleError && <div className="aiq-alert aiq-alert--error">{titleError}</div>}
-                        </div>
-                        <div className="aiq-modal__footer">
-                            <button className="aiq-btn aiq-btn--cancel" onClick={closeTitleModal} disabled={titleSaving}>Отмена</button>
-                            <button className="aiq-btn aiq-btn--confirm" onClick={handleSaveTitle} disabled={titleSaving}>
-                                {titleSaving ? "Сохранение..." : "Сохранить"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <Modal title={titleModal === "add" ? "Новый заголовок" : "Редактировать заголовок"} onClose={closeTitleModal} footer={modalFooter(closeTitleModal, handleSaveTitle, titleSaving)}>
+                    <Field label="Название" id="title-name">
+                        <input id="title-name" name="titleName" className="rp-input" type="text" placeholder="Введите название…" value={titleForm.titleName} onChange={(e) => setTitleForm((f) => ({ ...f, titleName: e.target.value }))} />
+                    </Field>
+                    <label className="rp-switch">
+                        <input type="checkbox" checked={titleForm.isActive} onChange={() => setTitleForm((f) => ({ ...f, isActive: !f.isActive }))} />
+                        <span className="rp-switch__track" />
+                        {titleForm.isActive ? "Активен" : "Неактивен"}
+                    </label>
+                    {titleError && <Alert kind="error">{titleError}</Alert>}
+                </Modal>
             )}
 
-            {/* ══════════ SUBTITLE MODAL ══════════ */}
             {subModal && (
-                <div className="aiq-overlay" onClick={closeSubModal}>
-                    <div className="aiq-modal" onClick={e => e.stopPropagation()}>
-                        <div className="aiq-modal__header">
-                            <h3 className="aiq-modal__title">
-                                {subModal === "add" ? "Новый подзаголовок" : "Редактировать подзаголовок"}
-                            </h3>
-                            <button className="aiq-modal__close" onClick={closeSubModal}>✕</button>
-                        </div>
-                        <div className="aiq-modal__body">
-                            <label className="aiq-label" htmlFor="sub-name">Название</label>
-                            <input
-                                id="sub-name"
-                                name="subtitleName"
-                                className="aiq-input"
-                                type="text"
-                                placeholder="Введите название..."
-                                value={subForm.subtitleName}
-                                onChange={e => setSubForm(f => ({ ...f, subtitleName: e.target.value }))}
-                            />
-                            <label className="aiq-label" style={{ marginTop: "14px" }} htmlFor="sub-point">Баллы (Point)</label>
-                            <input
-                                id="sub-point"
-                                name="point"
-                                className="aiq-input"
-                                type="number"
-                                min="0"
-                                placeholder="0"
-                                value={subForm.point}
-                                onChange={e => setSubForm(f => ({ ...f, point: e.target.value }))}
-                            />
-                            {subError && <div className="aiq-alert aiq-alert--error">{subError}</div>}
-                        </div>
-                        <div className="aiq-modal__footer">
-                            <button className="aiq-btn aiq-btn--cancel" onClick={closeSubModal} disabled={subSaving}>Отмена</button>
-                            <button className="aiq-btn aiq-btn--confirm" onClick={handleSaveSub} disabled={subSaving}>
-                                {subSaving ? "Сохранение..." : "Сохранить"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <Modal title={subModal === "add" ? "Новый подзаголовок" : "Редактировать подзаголовок"} onClose={closeSubModal} footer={modalFooter(closeSubModal, handleSaveSub, subSaving)}>
+                    <Field label="Название" id="sub-name">
+                        <input id="sub-name" name="subtitleName" className="rp-input" type="text" placeholder="Введите название…" value={subForm.subtitleName} onChange={(e) => setSubForm((f) => ({ ...f, subtitleName: e.target.value }))} />
+                    </Field>
+                    <Field label="Баллы" id="sub-point">
+                        <input id="sub-point" name="point" className="rp-input" type="number" min="0" placeholder="0" value={subForm.point} onChange={(e) => setSubForm((f) => ({ ...f, point: e.target.value }))} />
+                    </Field>
+                    {subError && <Alert kind="error">{subError}</Alert>}
+                </Modal>
             )}
-        </div>
+        </AdminPage>
     );
 }

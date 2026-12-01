@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
-import NavBar from "../../../components/NavBar";
-import "../../../css/AdminInstituteQuestions.css";
+import { AdminPage, Alert, Loading, Empty, Modal, Field, Select, ConfirmButton } from "../../../components/ui";
 
 const EMPTY_TITLE = { titleName: "", stageId: "" };
 const EMPTY_SUB = { subtitleName: "", point: "" };
@@ -117,7 +116,6 @@ export default function AdminTeacherQuestions() {
     };
 
     const handleDeleteStage = async (stageId) => {
-        if (!window.confirm("Удалить этап? Все заголовки и подзаголовки будут удалены.")) return;
         setDeletingStageId(stageId); setGlobalError("");
         try {
             await api.delete(`/api/admin/teacher/questions/stages/${stageId}`);
@@ -164,7 +162,6 @@ export default function AdminTeacherQuestions() {
     };
 
     const handleDeleteTitle = async (titleId) => {
-        if (!window.confirm("Удалить заголовок? Все подзаголовки будут удалены.")) return;
         setDeletingTitleId(titleId); setGlobalError("");
         try {
             await api.delete(`/api/admin/teacher/questions/titles/${titleId}`);
@@ -215,7 +212,6 @@ export default function AdminTeacherQuestions() {
     };
 
     const handleDeleteSub = async (subtitleId) => {
-        if (!window.confirm("Удалить этот подзаголовок?")) return;
         setDeletingSubId(subtitleId); setGlobalError("");
         try {
             await api.delete(`/api/admin/teacher/questions/subtitles/${subtitleId}`);
@@ -226,296 +222,193 @@ export default function AdminTeacherQuestions() {
     };
 
     /* ── Render ────────────────────────────────────────────────── */
+    const currentStage = stages.find((st) => st.id === selectedStageId);
+
+    const modalFooter = (onClose, onSave, saving) => (
+        <>
+            <button type="button" className="rp-btn rp-btn--outline" onClick={onClose} disabled={saving}>Отмена</button>
+            <button type="button" className="rp-btn rp-btn--primary" onClick={onSave} disabled={saving} aria-busy={saving}>
+                {saving ? "Сохранение…" : "Сохранить"}
+            </button>
+        </>
+    );
+
+    const crumbs = (
+        <nav className="rp-crumbs" aria-label="Путь">
+            <button type="button" className="rp-chip" aria-pressed={!selectedTitle && !selectedStageId} onClick={() => { setSelectedTitle(null); setSelectedStageId(null); }}>Этапы</button>
+            {selectedStageId && (
+                <>
+                    <span aria-hidden="true" className="rp-muted">›</span>
+                    <button type="button" className="rp-chip" aria-pressed={!selectedTitle} onClick={() => setSelectedTitle(null)}>{currentStage?.name}</button>
+                </>
+            )}
+            {selectedTitle && (
+                <>
+                    <span aria-hidden="true" className="rp-muted">›</span>
+                    <span className="rp-chip" aria-pressed="true">{selectedTitle.titleName}</span>
+                </>
+            )}
+        </nav>
+    );
+
     return (
-        <div className="aiq-root">
-            <div className="header"><NavBar /></div>
+        <AdminPage title="Вопросы преподавателей" eyebrow="Этапы, заголовки и подзаголовки для оценки преподавателей">
+            {crumbs}
 
-            <div className="aiq-container">
-                {/* Page header */}
-                <div className="aiq-page-header">
-                    <div>
-                        <h1 className="aiq-page-title">
-                            <span>📚</span> Вопросы преподавателей
-                        </h1>
-                        <p className="aiq-page-subtitle">
-                            Управление этапами, заголовками и подзаголовками для оценки преподавателей
-                        </p>
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        <button
-                            className={`aiq-btn ${!selectedTitle && !selectedStageId ? 'aiq-btn--confirm' : 'aiq-btn--cancel'}`}
-                            onClick={() => { setSelectedTitle(null); setSelectedStageId(null); }}
-                        >
-                            📋 Этапы
-                        </button>
-                        {selectedStageId && (
-                            <>
-                                <span style={{ color: '#94a3b8' }}>›</span>
-                                <button className={`aiq-btn ${!selectedTitle ? 'aiq-btn--confirm' : 'aiq-btn--cancel'}`}
-                                    onClick={() => setSelectedTitle(null)}>
-                                    📁 {stages.find(s => s.id === selectedStageId)?.name}
-                                </button>
-                            </>
-                        )}
-                        {selectedTitle && (
-                            <>
-                                <span style={{ color: '#94a3b8' }}>›</span>
-                                <button className="aiq-btn aiq-btn--confirm" style={{ pointerEvents: 'none' }}>
-                                    📄 {selectedTitle.titleName}
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </div>
+            {globalError && <Alert kind="error" onClose={() => setGlobalError("")}>{globalError}</Alert>}
 
-                {globalError && <div className="aiq-alert aiq-alert--error">✗ {globalError}</div>}
-
-                {loading ? (
-                    <div className="aiq-empty">
-                        <span className="aiq-empty__icon">⏳</span>
-                        <p>Загрузка...</p>
-                    </div>
-                ) : selectedTitle ? (
-                    /* ═══ SUBTITLES ═══ */
-                    <section className="aiq-panel" style={{ borderTop: '3px solid #3b82f6', background: 'linear-gradient(to bottom, #f0f7ff, #fff)' }}>
-                        <div className="aiq-panel__header">
-                            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                                <button className="aiq-btn aiq-btn--cancel" onClick={() => setSelectedTitle(null)} style={{ padding: "6px 12px" }}>← Назад</button>
-                                <div>
-                                    <h2 className="aiq-panel__title">{selectedTitle.titleName}</h2>
-                                    <span className="aiq-panel__count">{activeSubs.length} подзаголовков</span>
-                                </div>
-                            </div>
-                            <button className="aiq-btn aiq-btn--main" onClick={openAddSub}>+ Добавить</button>
+            {loading ? (
+                <Loading />
+            ) : selectedTitle ? (
+                <section className="rp-card">
+                    <div className="rp-card__head">
+                        <div>
+                            <h2 className="rp-card__title">{selectedTitle.titleName}</h2>
+                            <p className="rp-card__sub">{activeSubs.length} подзаголовков</p>
                         </div>
-
+                        <div className="rp-inline-form">
+                            <button type="button" className="rp-btn rp-btn--outline rp-btn--sm" onClick={() => setSelectedTitle(null)}>← Назад</button>
+                            <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={openAddSub}>+ Добавить</button>
+                        </div>
+                    </div>
+                    <div className="rp-card__body">
                         {activeSubs.length === 0 ? (
-                            <div className="aiq-empty-inline">Подзаголовки не найдены</div>
+                            <Empty>Подзаголовки не найдены</Empty>
                         ) : (
-                            <div className="aiq-list">
-                                {activeSubs.map(s => (
-                                    <div key={s.subtitleId} className="aiq-row">
-                                        <div className="aiq-row__info">
-                                            <span className="aiq-badge aiq-badge--point">{s.point} б.</span>
-                                            <span className="aiq-row__name">{s.subtitleName}</span>
-                                            {s.isPermanent && <span className="aiq-badge aiq-badge--active" style={{ background: '#f59e0b' }}>♾️ Постоянный</span>}
+                            <div className="rp-list">
+                                {activeSubs.map((sub) => (
+                                    <div key={sub.subtitleId} className="rp-list-card">
+                                        <span className="rp-badge rp-badge--brand">{sub.point} б.</span>
+                                        <div className="rp-list-card__main">
+                                            <div className="rp-list-card__title">{sub.subtitleName}</div>
                                         </div>
-                                        <div className="aiq-row__actions">
-                                            <button className="aiq-btn aiq-btn--edit" onClick={() => openEditSub(s)}>✏️ Изменить</button>
-                                            <button className="aiq-btn aiq-btn--delete" disabled={deletingSubId === s.subtitleId}
-                                                onClick={() => handleDeleteSub(s.subtitleId)}>
-                                                {deletingSubId === s.subtitleId ? "..." : "Удалить"}
-                                            </button>
+                                        <div className="rp-list-card__aside">
+                                            {sub.isPermanent && <span className="rp-badge rp-badge--warning">Постоянный</span>}
+                                            <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openEditSub(sub)}>Изменить</button>
+                                            <ConfirmButton label="Удалить" busy={deletingSubId === sub.subtitleId} onConfirm={() => handleDeleteSub(sub.subtitleId)} />
                                         </div>
                                     </div>
                                 ))}
                             </div>
                         )}
-                    </section>
-
-                ) : selectedStageId ? (
-                    /* ═══ TITLES for stage ═══ */
-                    <section className="aiq-panel">
-                        <div className="aiq-panel__header">
-                            <div>
-                                <h2 className="aiq-panel__title">
-                                    {stages.find(s => s.id === selectedStageId)?.name}
-                                </h2>
-                                <span className="aiq-panel__count">{filteredTitles.length} заголовков</span>
-                            </div>
-                            <button className="aiq-btn aiq-btn--main" onClick={openAddTitle}>+ Добавить</button>
+                    </div>
+                </section>
+            ) : selectedStageId ? (
+                <section className="rp-card">
+                    <div className="rp-card__head">
+                        <div>
+                            <h2 className="rp-card__title">{currentStage?.name}</h2>
+                            <p className="rp-card__sub">{filteredTitles.length} заголовков</p>
                         </div>
-
+                        <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={openAddTitle}>+ Добавить</button>
+                    </div>
+                    <div className="rp-card__body">
                         {filteredTitles.length === 0 ? (
-                            <div className="aiq-empty-inline">Заголовки не найдены</div>
+                            <Empty>Заголовки не найдены</Empty>
                         ) : (
-                            <div className="aiq-list">
-                                {filteredTitles.map(t => {
-                                    const subCount = subtitles.filter(s => s.titleId === t.titleId).length;
+                            <div className="rp-list">
+                                {filteredTitles.map((t) => {
+                                    const subCount = subtitles.filter((x) => x.titleId === t.titleId).length;
                                     return (
-                                        <div key={t.titleId} className="aiq-row aiq-row--clickable" onClick={() => setSelectedTitle(t)}>
-                                            <div className="aiq-row__info">
-                                                <span className="aiq-row__name">{t.titleName}</span>
-                                                <span className="aiq-row__meta">{subCount} подзаголовков →</span>
-                                            </div>
-                                            <div className="aiq-row__actions" onClick={e => e.stopPropagation()}>
-                                                <button className="aiq-btn aiq-btn--edit" onClick={() => openEditTitle(t)}>✏️ Изменить</button>
-                                                <button className="aiq-btn aiq-btn--delete" disabled={deletingTitleId === t.titleId}
-                                                    onClick={() => handleDeleteTitle(t.titleId)}>
-                                                    {deletingTitleId === t.titleId ? "..." : "Удалить"}
-                                                </button>
+                                        <div key={t.titleId} className="rp-list-card">
+                                            <button type="button" className="rp-list-card__main rp-linkish" onClick={() => setSelectedTitle(t)}>
+                                                <span className="rp-list-card__title">{t.titleName}</span>
+                                                <span className="rp-list-card__sub">{subCount} подзаголовков →</span>
+                                            </button>
+                                            <div className="rp-list-card__aside">
+                                                <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openEditTitle(t)}>Изменить</button>
+                                                <ConfirmButton label="Удалить" busy={deletingTitleId === t.titleId} onConfirm={() => handleDeleteTitle(t.titleId)} title="Удалит заголовок и все его подзаголовки" />
                                             </div>
                                         </div>
                                     );
                                 })}
                             </div>
                         )}
-                    </section>
-
-                ) : (
-                    /* ═══ STAGES LIST ═══ */
-                    <section className="aiq-panel">
-                        <div className="aiq-panel__header">
-                            <div>
-                                <h2 className="aiq-panel__title">Этапы оценки</h2>
-                                <span className="aiq-panel__count">{stages.length} этапов</span>
-                            </div>
-                            <button className="aiq-btn aiq-btn--main" onClick={openAddStage}>+ Добавить этап</button>
+                    </div>
+                </section>
+            ) : (
+                <section className="rp-card">
+                    <div className="rp-card__head">
+                        <div>
+                            <h2 className="rp-card__title">Этапы оценки</h2>
+                            <p className="rp-card__sub">{stages.length} этапов</p>
                         </div>
-                        <div className="aiq-list">
-                            {stages.map(stage => {
-                                const stageTitles = titles.filter(t => t.stageId === stage.id);
-                                return (
-                                    <div key={stage.id} className="aiq-row aiq-row--clickable"
-                                        onClick={() => setSelectedStageId(stage.id)}>
-                                        <div className="aiq-row__info">
-                                            <span className={`aiq-badge ${stage.isPermanent ? 'aiq-badge--inactive' : 'aiq-badge--active'}`}>
-                                                {stage.isPermanent ? '♾️ Постоянный' : '📅 Ежегодный'}
-                                            </span>
-                                            <span className="aiq-row__name">{stage.name}</span>
-                                            <span className="aiq-row__meta">{stageTitles.length} заголовков →</span>
-                                        </div>
-                                        <div className="aiq-row__actions" onClick={e => e.stopPropagation()}>
-                                            <button className="aiq-btn aiq-btn--edit" onClick={() => openEditStage(stage)}>✏️ Изменить</button>
-                                            <button
-                                                className="aiq-btn aiq-btn--delete"
-                                                disabled={deletingStageId === stage.id}
-                                                onClick={() => handleDeleteStage(stage.id)}
-                                            >
-                                                {deletingStageId === stage.id ? "..." : "Удалить"}
+                        <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={openAddStage}>+ Добавить этап</button>
+                    </div>
+                    <div className="rp-card__body">
+                        {stages.length === 0 ? (
+                            <Empty>Этапов пока нет</Empty>
+                        ) : (
+                            <div className="rp-list">
+                                {stages.map((stage) => {
+                                    const stageTitles = titles.filter((t) => t.stageId === stage.id);
+                                    return (
+                                        <div key={stage.id} className="rp-list-card">
+                                            <button type="button" className="rp-list-card__main rp-linkish" onClick={() => setSelectedStageId(stage.id)}>
+                                                <span className="rp-list-card__title">{stage.name}</span>
+                                                <span className="rp-list-card__sub">{stageTitles.length} заголовков →</span>
                                             </button>
+                                            <div className="rp-list-card__aside">
+                                                <span className={`rp-badge ${stage.isPermanent ? "rp-badge--inactive" : "rp-badge--active"}`}>
+                                                    {stage.isPermanent ? "Постоянный" : "Ежегодный"}
+                                                </span>
+                                                <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openEditStage(stage)}>Изменить</button>
+                                                <ConfirmButton label="Удалить" busy={deletingStageId === stage.id} onConfirm={() => handleDeleteStage(stage.id)} title="Удалит этап со всеми заголовками и подзаголовками" />
+                                            </div>
                                         </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </section>
-                )}
-            </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
 
-            {/* ══════════ TITLE MODAL ══════════ */}
             {titleModal && (
-                <div className="aiq-overlay" onClick={closeTitleModal}>
-                    <div className="aiq-modal" onClick={e => e.stopPropagation()}>
-                        <div className="aiq-modal__header">
-                            <h3 className="aiq-modal__title">
-                                {titleModal === "add" ? "Новый заголовок" : "Редактировать заголовок"}
-                            </h3>
-                            <button className="aiq-modal__close" onClick={closeTitleModal}>✕</button>
-                        </div>
-                        <div className="aiq-modal__body">
-                            <label className="aiq-label" htmlFor="title-name-t">Название</label>
-                            <input id="title-name-t" className="aiq-input" type="text" placeholder="Введите название..."
-                                value={titleForm.titleName}
-                                onChange={e => setTitleForm(f => ({ ...f, titleName: e.target.value }))} />
-
-                            <label className="aiq-label" style={{ marginTop: "14px" }}>Этап</label>
-                            <select className="aiq-input" value={titleForm.stageId}
-                                onChange={e => setTitleForm(f => ({ ...f, stageId: e.target.value }))}>
-                                <option value="">— выберите этап —</option>
-                                {stages.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                            </select>
-
-                            {titleError && <div className="aiq-alert aiq-alert--error">{titleError}</div>}
-                        </div>
-                        <div className="aiq-modal__footer">
-                            <button className="aiq-btn aiq-btn--cancel" onClick={closeTitleModal} disabled={titleSaving}>Отмена</button>
-                            <button className="aiq-btn aiq-btn--confirm" onClick={handleSaveTitle} disabled={titleSaving}>
-                                {titleSaving ? "Сохранение..." : "Сохранить"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <Modal title={titleModal === "add" ? "Новый заголовок" : "Редактировать заголовок"} onClose={closeTitleModal} footer={modalFooter(closeTitleModal, handleSaveTitle, titleSaving)}>
+                    <Field label="Название" id="title-name-t">
+                        <input id="title-name-t" className="rp-input" type="text" placeholder="Введите название…" value={titleForm.titleName} onChange={(e) => setTitleForm((f) => ({ ...f, titleName: e.target.value }))} />
+                    </Field>
+                    <Field label="Этап" id="title-stage-t">
+                        <Select id="title-stage-t" value={titleForm.stageId} onChange={(e) => setTitleForm((f) => ({ ...f, stageId: e.target.value }))}>
+                            <option value="">— выберите этап —</option>
+                            {stages.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+                        </Select>
+                    </Field>
+                    {titleError && <Alert kind="error">{titleError}</Alert>}
+                </Modal>
             )}
 
-            {/* ══════════ SUBTITLE MODAL ══════════ */}
             {subModal && (
-                <div className="aiq-overlay" onClick={closeSubModal}>
-                    <div className="aiq-modal" onClick={e => e.stopPropagation()}>
-                        <div className="aiq-modal__header">
-                            <h3 className="aiq-modal__title">
-                                {subModal === "add" ? "Новый подзаголовок" : "Редактировать подзаголовок"}
-                            </h3>
-                            <button className="aiq-modal__close" onClick={closeSubModal}>✕</button>
-                        </div>
-                        <div className="aiq-modal__body">
-                            <label className="aiq-label" htmlFor="sub-name-t">Название</label>
-                            <input id="sub-name-t" className="aiq-input" type="text" placeholder="Введите название..."
-                                value={subForm.subtitleName}
-                                onChange={e => setSubForm(f => ({ ...f, subtitleName: e.target.value }))} />
-
-                            <label className="aiq-label" style={{ marginTop: "14px" }} htmlFor="sub-point-t">Баллы (Point)</label>
-                            <input id="sub-point-t" className="aiq-input" type="number" min="0" placeholder="0"
-                                value={subForm.point}
-                                onChange={e => setSubForm(f => ({ ...f, point: e.target.value }))} />
-
-                            {subError && <div className="aiq-alert aiq-alert--error">{subError}</div>}
-                        </div>
-                        <div className="aiq-modal__footer">
-                            <button className="aiq-btn aiq-btn--cancel" onClick={closeSubModal} disabled={subSaving}>Отмена</button>
-                            <button className="aiq-btn aiq-btn--confirm" onClick={handleSaveSub} disabled={subSaving}>
-                                {subSaving ? "Сохранение..." : "Сохранить"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <Modal title={subModal === "add" ? "Новый подзаголовок" : "Редактировать подзаголовок"} onClose={closeSubModal} footer={modalFooter(closeSubModal, handleSaveSub, subSaving)}>
+                    <Field label="Название" id="sub-name-t">
+                        <input id="sub-name-t" className="rp-input" type="text" placeholder="Введите название…" value={subForm.subtitleName} onChange={(e) => setSubForm((f) => ({ ...f, subtitleName: e.target.value }))} />
+                    </Field>
+                    <Field label="Баллы" id="sub-point-t">
+                        <input id="sub-point-t" className="rp-input" type="number" min="0" placeholder="0" value={subForm.point} onChange={(e) => setSubForm((f) => ({ ...f, point: e.target.value }))} />
+                    </Field>
+                    {subError && <Alert kind="error">{subError}</Alert>}
+                </Modal>
             )}
-            {/* ══════════ STAGE MODAL ══════════ */}
+
             {stageModal && (
-                <div className="aiq-overlay" onClick={closeStageModal}>
-                    <div className="aiq-modal" onClick={e => e.stopPropagation()}>
-                        <div className="aiq-modal__header">
-                            <h3 className="aiq-modal__title">
-                                {stageModal === "add" ? "Новый этап" : "Редактировать этап"}
-                            </h3>
-                            <button className="aiq-modal__close" onClick={closeStageModal}>✕</button>
-                        </div>
-                        <div className="aiq-modal__body">
-                            <label className="aiq-label" htmlFor="stage-name">Название</label>
-                            <input
-                                id="stage-name"
-                                className="aiq-input"
-                                type="text"
-                                placeholder="Например: Личные достижения"
-                                value={stageForm.name}
-                                onChange={e => setStageForm(f => ({ ...f, name: e.target.value }))}
-                            />
-
-                            <label className="aiq-label aiq-label--toggle" style={{ marginTop: "16px" }}>
-                                <span>Тип этапа</span>
-                            </label>
-                            <div
-                                className={`aiq-toggle ${stageForm.isPermanent ? "aiq-toggle--on" : ""}`}
-                                onClick={() => setStageForm(f => ({ ...f, isPermanent: !f.isPermanent }))}
-                            >
-                                <div className="aiq-toggle__thumb" />
-                                <span className="aiq-toggle__label">
-                                    {stageForm.isPermanent ? "♾️ Постоянный (не зависит от года)" : "📅 Ежегодный"}
-                                </span>
-                            </div>
-
-                            <label className="aiq-label aiq-label--toggle" style={{ marginTop: "12px" }}>
-                                <span>Статус</span>
-                            </label>
-                            <div
-                                className={`aiq-toggle ${stageForm.active ? "aiq-toggle--on" : ""}`}
-                                onClick={() => setStageForm(f => ({ ...f, active: !f.active }))}
-                            >
-                                <div className="aiq-toggle__thumb" />
-                                <span className="aiq-toggle__label">{stageForm.active ? "Активен" : "Неактивен"}</span>
-                            </div>
-
-                            {stageError && <div className="aiq-alert aiq-alert--error">{stageError}</div>}
-                        </div>
-                        <div className="aiq-modal__footer">
-                            <button className="aiq-btn aiq-btn--cancel" onClick={closeStageModal} disabled={stageSaving}>Отмена</button>
-                            <button className="aiq-btn aiq-btn--confirm" onClick={handleSaveStage} disabled={stageSaving}>
-                                {stageSaving ? "Сохранение..." : "Сохранить"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <Modal title={stageModal === "add" ? "Новый этап" : "Редактировать этап"} onClose={closeStageModal} footer={modalFooter(closeStageModal, handleSaveStage, stageSaving)}>
+                    <Field label="Название" id="stage-name">
+                        <input id="stage-name" className="rp-input" type="text" placeholder="Например: Личные достижения" value={stageForm.name} onChange={(e) => setStageForm((f) => ({ ...f, name: e.target.value }))} />
+                    </Field>
+                    <label className="rp-switch">
+                        <input type="checkbox" checked={stageForm.isPermanent} onChange={() => setStageForm((f) => ({ ...f, isPermanent: !f.isPermanent }))} />
+                        <span className="rp-switch__track" />
+                        {stageForm.isPermanent ? "Постоянный (не зависит от года)" : "Ежегодный"}
+                    </label>
+                    <label className="rp-switch">
+                        <input type="checkbox" checked={stageForm.active} onChange={() => setStageForm((f) => ({ ...f, active: !f.active }))} />
+                        <span className="rp-switch__track" />
+                        {stageForm.active ? "Активен" : "Неактивен"}
+                    </label>
+                    {stageError && <Alert kind="error">{stageError}</Alert>}
+                </Modal>
             )}
-        </div>
+        </AdminPage>
     );
 }

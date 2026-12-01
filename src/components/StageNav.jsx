@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import api from "../services/api";
-import "../css/Awards.css";
 
 const StageNav = () => {
     const navigate = useNavigate();

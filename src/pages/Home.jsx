@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import api from "../services/api";
 // Kept for its global .main/.contents rules, which other pages still rely on
-import "./Home.css";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 const SKELETON_COUNT = 4;
