@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import { Link, useParams } from "react-router-dom";
 import NavBar from "../components/NavBar";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
-import "../css/OrganizationTeachersPage.css";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 const EXPERT_SORT_KEY = -1;
@@ -39,7 +37,7 @@ const OrganizationTeachersPage = () => {
 
     Promise.all([
       api.get(`/api/organizations/${id}`).then(r => r.data).catch(() => null),
-      fetch(`${API_ORIGIN}/api/rating/organization/${id}/pps${yearParam}`, {
+      fetch(`https://api.pps.makalabox.com/api/rating/organization/${id}/pps${yearParam}`, {
         signal: controller.signal,
       })
         .then(res => {
@@ -137,184 +135,169 @@ const OrganizationTeachersPage = () => {
     }
   };
 
-  const rankMedal = (idx) => {
-    if (idx === 0) return <span className="otp-medal otp-medal--gold">🥇</span>;
-    if (idx === 1) return <span className="otp-medal otp-medal--silver">🥈</span>;
-    if (idx === 2) return <span className="otp-medal otp-medal--bronze">🥉</span>;
-    return <span className="otp-rank">{idx + 1}</span>;
-  };
+  // Max total among loaded teachers: base for the score bar width
+  const maxTotal = useMemo(
+    () => teachers.reduce((m, t) => Math.max(m, Number(t?.total ?? 0)), 0),
+    [teachers]
+  );
 
-  const SortArrow = ({ active, direction }) =>
-    active ? (
-      <span className="otp-sort-arrow">{direction === "asc" ? "▲" : "▼"}</span>
-    ) : (
-      <span className="otp-sort-arrow otp-sort-arrow--idle">⇅</span>
-    );
+  const initials = (name) =>
+    (name ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join("") || "—";
 
-  SortArrow.propTypes = {
-    active: PropTypes.bool,
-    direction: PropTypes.string,
-  };
+  const placeClass = (idx) => (idx < 3 ? `rp-place rp-place--${idx + 1}` : "rp-place");
+
+  // aria-sort value for a sortable column
+  const ariaSort = (active) => (active ? (sortDirection === "asc" ? "ascending" : "descending") : "none");
+
+  // Render helpers (plain functions, not components)
+  const sortButton = (active, onClick, label, title) => (
+    <button type="button" className="rp-table__sort" aria-sort={ariaSort(active)} onClick={onClick} title={title}>
+      {label}
+    </button>
+  );
+
+  const points = (value) =>
+    value != null && Number(value) !== 0 ? value : <span className="rp-muted">—</span>;
 
   return (
-    <div className="otp-root">
-      <div className="header">
-        <NavBar />
-      </div>
+    <div className="rp-page rp-root">
+      <NavBar />
 
-      <div className="otp-wrap">
-        <div className="otp-hero">
-          {photoUrl ? (
-            <img className="otp-hero__logo" src={photoUrl} alt={org?.name ?? "Организация"} />
-          ) : (
-            <div className="otp-hero__icon">🏆</div>
-          )}
+      <main className="rp-container rp-stack">
+        <header className="rp-page-head" style={{ marginBottom: 0 }}>
+          {photoUrl && <img className="rp-page-head__logo" src={photoUrl} alt="" />}
           <div>
-            <p className="otp-hero__org">{org?.name ?? `Организация #${id}`}</p>
-            <h1 className="otp-hero__title">Рейтинг преподавателей</h1>
+            <p className="rp-page-head__eyebrow">{org?.name ?? `Организация #${id}`}</p>
+            <h1 className="rp-page-head__title">Рейтинг преподавателей</h1>
           </div>
-        </div>
+        </header>
 
         <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
 
         {loading && (
-          <div className="otp-state">
-            <div className="otp-spinner" />
-            <span>Загрузка данных...</span>
+          <div className="rp-loading" role="status">
+            <span className="rp-spinner" />
+            Загрузка…
           </div>
         )}
 
         {error && !loading && (
-          <div className="otp-state otp-state--error">
-            <span className="otp-state__icon">⚠️</span>
-            {error}
+          <div className="rp-alert rp-alert--error" role="alert">
+            <div className="rp-alert__body" style={{ paddingTop: 0 }}>
+              <span className="rp-alert__title">Не удалось загрузить рейтинг</span>
+              <span className="rp-alert__text">{error}. Проверьте подключение и обновите страницу.</span>
+            </div>
           </div>
         )}
 
         {!loading && !error && teachers.length === 0 && (
-          <div className="otp-state otp-state--empty">
-            <span className="otp-state__icon">📋</span>
-            Нет данных по преподавателям для этой организации
-          </div>
+          <div className="rp-empty">Нет данных по преподавателям для этой организации</div>
         )}
 
         {!loading && !error && teachers.length > 0 && (
           <>
-            <div className="otp-stats">
-              <div className="otp-stat-card">
-                <div className="otp-stat-card__val">{teachers.length}</div>
-                <div className="otp-stat-card__label">Преподавателей</div>
+            <div className="rp-stats">
+              <div className="rp-stat">
+                <div className="rp-stat__label">Преподавателей</div>
+                <div className="rp-stat__value">{teachers.length}</div>
               </div>
-              <div className="otp-stat-card">
-                <div className="otp-stat-card__val">{stageData.length}</div>
-                <div className="otp-stat-card__label">Этапов</div>
+              <div className="rp-stat">
+                <div className="rp-stat__label">Этапов</div>
+                <div className="rp-stat__value">{stageData.length}</div>
               </div>
-              <div className="otp-stat-card">
-                <div className="otp-stat-card__val">
-                  {teachers[0]?.total ?? 0}
+              <div className="rp-stat">
+                <div className="rp-stat__label">Макс. балл</div>
+                <div className="rp-stat__value">{maxTotal}</div>
+              </div>
+            </div>
+
+            <section className="rp-table-card">
+              <header className="rp-table-card__head">
+                <div>
+                  <h2 className="rp-table-card__title">Рейтинг ППС</h2>
+                  <div className="rp-table-card__meta">
+                    {selectedYear?.name ? `${selectedYear.name} учебный год · ` : ""}
+                    {teachers.length} преподавателей
+                  </div>
                 </div>
-                <div className="otp-stat-card__label">Макс. балл</div>
-              </div>
-            </div>
+              </header>
 
-            <div className="otp-table-wrap">
-              <table className="otp-table">
-                <thead>
-                  <tr>
-                    <th className="otp-th otp-th--rank">#</th>
-                    <th className="otp-th otp-th--name">Преподаватель</th>
-
-                    {stageData.map((stage) => (
-                      <th
-                        key={String(stage.stageId)}
-                        className={`otp-th otp-th--stage${sortStageId === stage.stageId ? " otp-th--active" : ""}`}
-                        onClick={() => handleSort(stage.stageId)}
-                        title="Сортировать по этапу"
-                      >
-                        {stage.stageTitle}
-                        <SortArrow
-                          active={sortStageId === stage.stageId}
-                          direction={sortDirection}
-                        />
+              <div className="rp-table-wrap">
+                <table className="rp-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 56 }}>№</th>
+                      <th>Преподаватель</th>
+                      {stageData.map((stage) => (
+                        <th key={String(stage.stageId)} className="rp-num">
+                          {sortButton(sortStageId === stage.stageId, () => handleSort(stage.stageId), stage.stageTitle, "Сортировать по этапу")}
+                        </th>
+                      ))}
+                      <th className="rp-num">
+                        {sortButton(sortStageId === EXPERT_SORT_KEY, handleSortExpert, "Эксперты", "Сортировать по экспертным баллам")}
                       </th>
-                    ))}
-
-                    <th
-                      className={`otp-th otp-th--total${sortStageId === EXPERT_SORT_KEY ? " otp-th--active" : ""}`}
-                      onClick={handleSortExpert}
-                      title="Сортировать по экспертным баллам"
-                    >
-                      Экспертные баллы
-                      <SortArrow
-                        active={sortStageId === EXPERT_SORT_KEY}
-                        direction={sortDirection}
-                      />
-                    </th>
-
-                    <th
-                      className={`otp-th otp-th--total${sortStageId === null ? " otp-th--active" : ""}`}
-                      onClick={handleSortTotal}
-                      title="Сортировать по общему рейтингу"
-                    >
-                      Итого
-                      <SortArrow
-                        active={sortStageId === null}
-                        direction={sortDirection}
-                      />
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {teachers.map((teacher, idx) => (
-                    <tr
-                      key={teacher?.id ?? teacher?.teacherId ?? `${teacher?.name}-${idx}`}
-                      className={`otp-tr${idx < 3 ? ` otp-tr--top${idx + 1}` : idx % 2 === 0 ? " otp-tr--even" : ""}`}
-                    >
-                      <td className="otp-td otp-td--rank">{rankMedal(idx)}</td>
-                      <td className="otp-td otp-td--name" title={teacher?.name ?? ""}>
-                        {teacher?.id ? (
-                          <Link to={`/user/${teacher.id}?orgId=${id}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`} style={{ color: "#0f172a", textDecoration: "none", fontWeight: 600 }}>
-                            {teacher?.name ?? "Без имени"}
-                          </Link>
-                        ) : (
-                          teacher?.name ?? <span className="otp-noname">Без имени</span>
-                        )}
-                      </td>
-
-                      {stageData.map((stage) => {
-                        const award = teacher?.awards?.find((a) => a.stageId === stage.stageId);
-                        const pts = award?.teacherPoint;
-                        return (
-                          <td key={String(stage.stageId)} className="otp-td otp-td--points">
-                            {pts != null && pts !== 0 ? (
-                              <span className="otp-points">{pts}</span>
-                            ) : (
-                              <span className="otp-points otp-points--zero">—</span>
-                            )}
-                          </td>
-                        );
-                      })}
-
-                      <td className="otp-td otp-td--points">
-                        {teacher?.expertPoints ? (
-                          <span className="otp-points">{teacher.expertPoints}</span>
-                        ) : (
-                          <span className="otp-points otp-points--zero">—</span>
-                        )}
-                      </td>
-
-                      <td className="otp-td otp-td--total">
-                        <span className="otp-total">{teacher?.total ?? 0}</span>
-                      </td>
+                      <th className="rp-num">
+                        {sortButton(sortStageId === null, handleSortTotal, "Итого", "Сортировать по общему рейтингу")}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+
+                  <tbody>
+                    {teachers.map((teacher, idx) => {
+                      const total = Number(teacher?.total ?? 0);
+                      const pct = maxTotal > 0 ? Math.max(0, Math.round((total / maxTotal) * 100)) : 0;
+                      const name = teacher?.name ?? "Без имени";
+                      return (
+                        <tr key={teacher?.id ?? teacher?.teacherId ?? `${teacher?.name}-${idx}`}>
+                          <td><span className={placeClass(idx)}>{idx + 1}</span></td>
+                          <td>
+                            <div className="rp-person" title={name}>
+                              <span className="rp-avatar" aria-hidden="true">{initials(teacher?.name)}</span>
+                              {teacher?.id ? (
+                                <Link
+                                  className="rp-person__name"
+                                  to={`/user/${teacher.id}?orgId=${id}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`}
+                                >
+                                  {name}
+                                </Link>
+                              ) : (
+                                <span className="rp-person__name">{name}</span>
+                              )}
+                            </div>
+                          </td>
+
+                          {stageData.map((stage) => {
+                            const award = teacher?.awards?.find((a) => a.stageId === stage.stageId);
+                            return (
+                              <td key={String(stage.stageId)} className="rp-num">
+                                {points(award?.teacherPoint)}
+                              </td>
+                            );
+                          })}
+
+                          <td className="rp-num">{points(teacher?.expertPoints)}</td>
+
+                          <td>
+                            <div className="rp-score">
+                              <span className="rp-score__bar"><i style={{ width: `${pct}%` }} /></span>
+                              <span className="rp-score__val">{teacher?.total ?? 0}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </>
         )}
-      </div>
+      </main>
     </div>
   );
 };

@@ -1,5 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import './design-system/tokens.css'
+import './design-system/components.css'
+import './design-system/page.css'
 import './css/App.css'
 import "./css/NavBar.css"
 import './css/Wellcome.css'

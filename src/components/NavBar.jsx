@@ -1,8 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import api from '../services/api';
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import useAuthToken from "../hooks/useAuthToken";
 import { getOrganizationId, reconcileOrganization, setOrganizationId } from "../services/organization";
+
+// Logo lives in /public; the file name has a space, so encode it for the URL
+const LOGO_SRC = encodeURI("/logo Int.png");
+
+// Burger menu items per role. "Авторизация" goes last, after a separator.
+const menuByRole = {
+  visitor: [],
+  teacher: [{ to: "/private_office", label: "Личный кабинет" }],
+  director: [
+    { to: "/private_office", label: "Личный кабинет" },
+    { to: "/director", label: "Панель директора" },
+  ],
+  admin: [
+    { to: "/private_office", label: "Личный кабинет" },
+    { to: "/admin", label: "Админ Панель" },
+  ],
+  expert: [
+    { to: "/private_office", label: "Личный кабинет" },
+    { to: "/expert", label: "Панель эксперта" },
+  ],
+};
+
+// Links always visible in the bar
+const barLinks = [
+  { to: "/", label: "Главная" },
+  { to: "/LPPS", label: "Список ППС" },
+];
 
 const NavBar = () => {
   const [role, setRole] = useState("visitor");
@@ -12,10 +39,11 @@ const NavBar = () => {
   const [orgOpen, setOrgOpen] = useState(false);
   const orgRef = useRef(null);
   const token = useAuthToken();
+  const { pathname } = useLocation();
+  const navRef = useRef(null);
 
   useEffect(() => {
     const load = async () => {
-      // 1) Роль
       try {
         // Без заголовка организации: сохранённый выбор мог устареть, и тогда
         // бэкенд отказал бы в самом запросе, который нужен, чтобы его поправить.
@@ -40,55 +68,40 @@ const NavBar = () => {
     load();
   }, [token]);
 
-  // Закрываем список организаций по клику вне него и по Escape
+  // Close the dropdown on outside click or Escape
   useEffect(() => {
-    if (!orgOpen) return undefined;
-    const onDown = (e) => {
-      if (orgRef.current && !orgRef.current.contains(e.target)) setOrgOpen(false);
+    if (!menuOpen) return undefined;
+    const onClick = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) setMenuOpen(false);
     };
-    const onKey = (e) => e.key === "Escape" && setOrgOpen(false);
-    document.addEventListener("mousedown", onDown);
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  // Close the dropdown after navigation
+  useEffect(() => { setMenuOpen(false); setOrgOpen(false); }, [pathname]);
+
+  // Close the organization list on outside click or Escape
+  useEffect(() => {
+    if (!orgOpen) return undefined;
+    const onClick = (e) => {
+      if (orgRef.current && !orgRef.current.contains(e.target)) setOrgOpen(false);
+    };
+    const onKey = (e) => { if (e.key === "Escape") setOrgOpen(false); };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
       document.removeEventListener("keydown", onKey);
     };
   }, [orgOpen]);
 
-  // Меню для ролей (чтобы не дублировать 4 раза одно и то же)
-  const menuByRole = {
-    visitor: [
-      { to: "/LPPS", label: "Список ППС" },
-      { to: "/Authorization", label: "Авторизация" },
-    ],
-    teacher: [
-      { to: "/LPPS", label: "Список ППС" },
-      { to: "/Authorization", label: "Авторизация" },
-      { to: "/private_office", label: "Личный кабинет" },
-    ],
-    director: [
-      { to: "/LPPS", label: "Список ППС" },
-      { to: "/Authorization", label: "Авторизация" },
-      { to: "/private_office", label: "Личный кабинет" },
-      { to: "/director", label: "Панель директора" },
-    ],
-    admin: [
-      { to: "/LPPS", label: "Список ППС" },
-      { to: "/Authorization", label: "Авторизация" },
-      { to: "/private_office", label: "Личный кабинет" },
-      { to: "/admin", label: "Админ Панель" },
-    ],
-    expert: [
-      { to: "/LPPS", label: "Список ППС" },
-      { to: "/Authorization", label: "Авторизация" },
-      { to: "/private_office", label: "Личный кабинет" },
-      { to: "/expert", label: "Панель эксперта" },
-    ],
-  };
-
-  const burgerItems = menuByRole[role] ?? menuByRole.visitor;
   const canSwitch = organizations.length > 1;
-
   const currentOrg = organizations.find((o) => String(o.id) === String(organizationId));
 
   const switchOrganization = (value) => {
@@ -98,81 +111,100 @@ const NavBar = () => {
     window.location.reload();
   };
 
+  const items = menuByRole[role] ?? menuByRole.visitor;
+  const current = (to) => (pathname === to ? "page" : undefined);
+
   return (
-    <nav className="nav">
-      <div className="nav__in">
-        <Link to="/" className="nav__title">
-          <h2>Рейтинг ППС!</h2>
+    <nav className="rp-nav rp-root" ref={navRef} aria-label="Основная навигация">
+      <div className="rp-nav__in">
+        <Link to="/" className="rp-nav__brand">
+          <span className="rp-nav__mark"><img src={LOGO_SRC} alt="" /></span>
+          <span className="rp-nav__title">Рейтинг ППС</span>
         </Link>
 
-        <ul className="nav__list" style={{ justifyContent: 'flex-end' }}>
-          <li>
-            <Link to="/">Главная</Link>
-          </li>
-
+        <ul className="rp-nav__list">
+          {barLinks.map((link) => (
+            <li key={link.to}>
+              <Link to={link.to} className="rp-nav__link" aria-current={current(link.to)}>
+                {link.label}
+              </Link>
+            </li>
+          ))}
           {canSwitch && (
-            <li>
-              <div className="org-select" ref={orgRef}>
-                <button
-                  type="button"
-                  className={`org-select__btn ${orgOpen ? "org-select__btn--open" : ""}`}
-                  aria-haspopup="listbox"
-                  aria-expanded={orgOpen}
-                  aria-label="Организация"
-                  onClick={() => setOrgOpen((v) => !v)}
-                >
-                  <span className="org-select__value">{currentOrg?.name ?? "Выберите организацию"}</span>
-                  <svg className="org-select__chevron" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
-                    <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                {orgOpen && (
-                  <ul className="org-select__list" role="listbox">
-                    {organizations.map((o) => {
-                      const active = String(o.id) === String(organizationId);
-                      return (
-                        <li
-                          key={o.id}
+            <li className="rp-nav__org" ref={orgRef}>
+              <button
+                type="button"
+                className="rp-nav__org-btn"
+                aria-haspopup="listbox"
+                aria-expanded={orgOpen}
+                aria-label="Организация"
+                onClick={() => { setOrgOpen((v) => !v); setMenuOpen(false); }}
+              >
+                <span className="rp-nav__org-value">{currentOrg?.name ?? "Выберите организацию"}</span>
+                <svg className="rp-nav__org-chevron" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {orgOpen && (
+                <ul className="rp-nav__org-list" role="listbox" aria-label="Организация">
+                  {organizations.map((o) => {
+                    const active = String(o.id) === String(organizationId);
+                    return (
+                      <li key={o.id} role="presentation">
+                        <button
+                          type="button"
                           role="option"
                           aria-selected={active}
-                          className={`org-select__option ${active ? "org-select__option--active" : ""}`}
+                          className="rp-nav__org-option"
                           onClick={() => switchOrganization(o.id)}
                         >
                           <span>{o.name}</span>
-                          {active && <span className="org-select__check">✓</span>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+                          {active && <span className="rp-nav__org-check" aria-hidden="true">✓</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </li>
           )}
-
-          {/* Бургер */}
           <li>
-            <div className="hamburger-menu">
-              <button
-                type="button"
-                className="menu__toggle"
-                aria-label="Открыть меню"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                ☰
-              </button>
-              <ul className={`menu__box ${menuOpen ? "menu__box--open" : ""}`}>
-                {burgerItems.map((item) => (
-                  <li key={item.to}>
-                    <Link to={item.to} className="menu__item" onClick={() => setMenuOpen(false)}>
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <button
+              type="button"
+              className="rp-nav__toggle"
+              aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
+              aria-expanded={menuOpen}
+              aria-controls="rp-nav-menu"
+              onClick={() => { setMenuOpen((v) => !v); setOrgOpen(false); }}
+            >
+              {/* Burger glyph, same shape as src/img/burger.svg */}
+              <svg width="18" height="10" viewBox="0 0 34 18" fill="#fff" aria-hidden="true">
+                <rect width="34" height="2" rx="1" />
+                <rect x="13" y="8" width="21" height="2" rx="1" />
+                <rect y="16" width="34" height="2" rx="1" />
+              </svg>
+            </button>
           </li>
         </ul>
+
+        {/* Dropdown sits inside the bar row so it aligns with the bar's right edge */}
+        {menuOpen && (
+          <ul className="rp-nav__menu" id="rp-nav-menu">
+            {items.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="rp-nav__item" aria-current={current(item.to)}>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+            {items.length > 0 && <li className="rp-nav__sep" role="separator" />}
+            <li>
+              <Link to="/Authorization" className="rp-nav__item" aria-current={current("/Authorization")}>
+                Авторизация
+              </Link>
+            </li>
+          </ul>
+        )}
       </div>
     </nav>
   );
