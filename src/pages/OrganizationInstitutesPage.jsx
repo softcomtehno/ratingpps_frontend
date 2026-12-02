@@ -4,6 +4,7 @@ import { Page, Loading, Alert } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
+import { unitTerms } from "../utils/terms";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 
@@ -62,10 +63,12 @@ export default function OrganizationInstitutesPage() {
         return null;
     }, [org]);
 
+    const terms = unitTerms(org?.type);
+
     return (
         <Page
-            eyebrow={org ? `Рейтинг институтов · ${org.name}` : "Рейтинг институтов"}
-            title="Рейтинг институтов"
+            eyebrow={org ? `Рейтинг ${terms.unitsGen} · ${org.name}` : "Рейтинг подразделений"}
+            title={`Рейтинг ${terms.unitsGen}`}
             actions={<Link to={`/organization/${orgId}`} className="rp-btn rp-btn--outline rp-btn--sm">← Назад к организации</Link>}
         >
             <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
@@ -77,8 +80,8 @@ export default function OrganizationInstitutesPage() {
                 <section className="rp-table-card">
                     <header className="rp-table-card__head">
                         <div>
-                            <h2 className="rp-table-card__title">Институты</h2>
-                            <div className="rp-table-card__meta">Учебный год: {selectedYearName} · {institutes.length} институтов</div>
+                            <h2 className="rp-table-card__title">{terms.Units}</h2>
+                            <div className="rp-table-card__meta">Учебный год: {selectedYearName} · {terms.unitsGen}: {institutes.length}</div>
                         </div>
                         {photoUrl && <img className="rp-page-head__logo" src={photoUrl} alt={org?.name ?? ""} />}
                     </header>
@@ -87,7 +90,7 @@ export default function OrganizationInstitutesPage() {
                             <thead>
                                 <tr>
                                     <th style={{ width: 56 }}>№</th>
-                                    <th>Институт</th>
+                                    <th>{terms.Unit}</th>
                                     <th>Сокращение</th>
                                     <th className="rp-num">Кол-во ППС</th>
                                     <th className="rp-num">Баллы экспертов</th>
@@ -112,7 +115,7 @@ export default function OrganizationInstitutesPage() {
                                     </tr>
                                 ))}
                                 {institutes.length === 0 && (
-                                    <tr><td colSpan="7" className="rp-muted-text">Нет данных — институтов в этой организации пока нет</td></tr>
+                                    <tr><td colSpan="7" className="rp-muted-text">{terms.noUnitsYet}</td></tr>
                                 )}
                             </tbody>
                         </table>

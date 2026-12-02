@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { API_BASE_URL } from "../../../services/api";
-import { AdminPage, Alert, Modal, Field, Empty, ConfirmButton } from "../../../components/ui";
+import { AdminPage, Alert, Modal, Field, Empty, ConfirmButton, Select } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
 import useUserRole from "../../../hooks/useUserRole";
+import { unitTerms } from "../../../utils/terms";
 
 export default function AdminOrganization() {
   const [organizations, setOrganizations] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [currentOrg, setCurrentOrg] = useState(null); // null means "create mode", object means "edit mode"
-  const [formData, setFormData] = useState({ name: "", photoFile: null });
+  const [formData, setFormData] = useState({ name: "", type: "college", photoFile: null });
   const [message, setMessage] = useState(null);
 
   const token = useAuthToken();
@@ -39,9 +40,9 @@ export default function AdminOrganization() {
   const handleOpenModal = (org = null) => {
     setCurrentOrg(org);
     if (org) {
-      setFormData({ name: org.name, photoFile: null });
+      setFormData({ name: org.name, type: org.type ?? "college", photoFile: null });
     } else {
-      setFormData({ name: "", photoFile: null });
+      setFormData({ name: "", type: "college", photoFile: null });
     }
     setShowModal(true);
   };
@@ -59,6 +60,7 @@ export default function AdminOrganization() {
     e.preventDefault();
     const data = new FormData();
     data.append("name", formData.name);
+    data.append("type", formData.type);
     if (formData.photoFile) {
       data.append("photoFile", formData.photoFile);
     }
@@ -113,7 +115,7 @@ export default function AdminOrganization() {
           const img = getImageUrl(org.photoUrl);
           return (
             <div key={org.id} className="rp-org-card">
-              <Link to={`/admin/organization/${org.id}/institutes`} className="rp-org-card__media" aria-label={`Институты: ${org.name}`}>
+              <Link to={`/admin/organization/${org.id}/institutes`} className="rp-org-card__media" aria-label={`${unitTerms(org.type).Units}: ${org.name}`}>
                 {img ? (
                   <img className="rp-org-card__img" src={img} alt="" loading="lazy" />
                 ) : (
@@ -148,6 +150,12 @@ export default function AdminOrganization() {
           <form id="org-form" onSubmit={handleSubmit} className="rp-stack">
             <Field label="Название" id="org-name" required>
               <input id="org-name" name="name" type="text" className="rp-input" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
+            </Field>
+            <Field label="Тип" id="org-type" hint="От него зависят названия: институты и директора или отделения и зав. отделением">
+              <Select id="org-type" value={formData.type} onChange={(e) => setFormData({ ...formData, type: e.target.value })}>
+                <option value="college">Колледж</option>
+                <option value="university">Университет</option>
+              </Select>
             </Field>
             <Field label="Фотография" id="org-photo" hint={formData.photoFile ? `Выбран файл: ${formData.photoFile.name}` : undefined}>
               <input id="org-photo" name="photoFile" type="file" accept="image/*" className="rp-input" onChange={handleFileChange} />

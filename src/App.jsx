@@ -14,6 +14,7 @@ import OrganizationTeachersPage from './pages/OrganizationTeachersPage';
 import OrganizationInstitutesPage from './pages/OrganizationInstitutesPage';
 import OrganizationInstituteTeachersPage from './pages/OrganizationInstituteTeachersPage';
 import OrganizationAwardTeachersPage from './pages/OrganizationAwardTeachersPage';
+import OrganizationPositionsPage from './pages/OrganizationPositionsPage';
 import { protectedRoutes } from './routes/protectedRoutes';
 
 function App() {
@@ -32,6 +33,7 @@ function App() {
         <Route path="/organization/:id/institutes" element={<OrganizationInstitutesPage />} />
         <Route path="/organization/:id/institutes/:instituteId/teachers" element={<OrganizationInstituteTeachersPage />} />
         <Route path="/organization/:id/awards-rating" element={<OrganizationAwardTeachersPage />} />
+        <Route path="/organization/:id/positions-rating" element={<OrganizationPositionsPage />} />
 
         {protectedRoutes.map(route => (
           <Route

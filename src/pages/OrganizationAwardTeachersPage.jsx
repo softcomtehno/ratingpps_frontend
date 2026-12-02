@@ -4,6 +4,7 @@ import { Page, Loading, Alert, Select, Field } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
+import { unitTerms } from "../utils/terms";
 
 export default function OrganizationAwardTeachersPage() {
   const { id } = useParams();
@@ -127,7 +128,7 @@ export default function OrganizationAwardTeachersPage() {
                 <tr>
                   <th style={{ width: 56 }}>№</th>
                   <th>Преподаватель</th>
-                  <th>Институт</th>
+                  <th>{unitTerms(org?.type).Unit}</th>
                   <th className="rp-num">Баллы по награде</th>
                 </tr>
               </thead>

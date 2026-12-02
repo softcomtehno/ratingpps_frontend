@@ -5,8 +5,10 @@ import DirectorStageNav from "../../components/DirectorStageNav";
 import YearSelector from "../../components/YearSelector";
 import useAuthToken from "../../hooks/useAuthToken";
 import { useYears } from "../../hooks/useYears";
+import useUnitTerms from "../../hooks/useUnitTerms";
 
 export default function DirectorInstituteAwardsPage() {
+    const terms = useUnitTerms();
     const token = useAuthToken();
     const headers = { Authorization: `Bearer ${token}` };
     const { years, selectedYear, setSelectedYear, loading: yearsLoading } = useYears();
@@ -91,7 +93,7 @@ export default function DirectorInstituteAwardsPage() {
     }, {});
 
     return (
-        <Page eyebrow="Кабинет директора" title="Награды института">
+        <Page eyebrow={terms.headCabinet} title={`Награды ${terms.unitGen}`}>
             <DirectorStageNav />
 
             <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
@@ -108,7 +110,7 @@ export default function DirectorInstituteAwardsPage() {
             {error && !loading && <Alert kind="error">{error}</Alert>}
 
             {!loading && !error && awards.length === 0 && (
-                <Empty>Пока нет подтверждённых наград. Загрузите ссылки в разделе «Вопросы института».</Empty>
+                <Empty>Пока нет подтверждённых наград. Загрузите ссылки в разделе «Вопросы {terms.unitGen}».</Empty>
             )}
 
             {!loading && !error && Object.entries(titleGroups).map(([titleName, items]) => (

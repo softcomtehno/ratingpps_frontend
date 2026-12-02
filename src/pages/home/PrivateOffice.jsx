@@ -5,6 +5,8 @@ import StageNav from "../../components/StageNav";
 import api from "../../services/api";
 import { clearToken } from "../../services/auth";
 import useAuthToken from "../../hooks/useAuthToken";
+import useOrganizationLists from "../../hooks/useOrganizationLists";
+import { unitTerms } from "../../utils/terms";
 
 function PrivateOffice() {
   const navigate = useNavigate();
@@ -23,7 +25,6 @@ function PrivateOffice() {
     lastName: "",
     middleName: "",
     email: "",
-    positionId: "",
     institutes: [
       {
         organizationId: "",
@@ -36,7 +37,6 @@ function PrivateOffice() {
     ],
   });
 
-  const [positions, setPositions] = useState([]);
   const [organizations, setOrganizations] = useState([]);
   const [institutesMap, setInstitutesMap] = useState({});
 
@@ -44,12 +44,8 @@ function PrivateOffice() {
     let mounted = true;
     const loadDictionaries = async () => {
       try {
-        const [posRes, orgRes] = await Promise.all([
-          api.get("/api/positions"),
-          api.get("/api/organizations"),
-        ]);
+        const orgRes = await api.get("/api/organizations");
         if (!mounted) return;
-        setPositions(Array.isArray(posRes.data) ? posRes.data : []);
         setOrganizations(Array.isArray(orgRes.data) ? orgRes.data : []);
       } catch (e) {
         // not critical
@@ -68,8 +64,6 @@ function PrivateOffice() {
       lastName: user.lastName ?? "",
       middleName: user.middleName ?? "",
       email: user.email ?? "",
-      position: user.position ?? "",
-      positionId: user.positionId ?? "",
       institutes: Array.isArray(user.institutes) ? user.institutes : [],
     };
   };
@@ -80,7 +74,6 @@ function PrivateOffice() {
       lastName: p?.lastName ?? "",
       middleName: p?.middleName ?? "",
       email: p?.email ?? "",
-      positionId: p?.positionId ?? "",
       institutes:
         p?.institutes?.length > 0
           ? p.institutes.map((inst) => ({
@@ -88,12 +81,16 @@ function PrivateOffice() {
             organizationName: inst.organizationName ?? "",
             instituteId: inst.instituteId ?? "",
             instituteName: inst.instituteName ?? "",
+            positionId: inst.positionId ?? "",
             isActive: !!inst.isActive,
             isRegular: !!inst.isRegular,
           }))
           : [{ organizationId: "", organizationName: "", instituteId: "", instituteName: "", isActive: false, isRegular: false }],
     });
   };
+
+  const positionsMap = useOrganizationLists("positions", (editValues.institutes || []).map((i) => i.organizationId));
+  const typeOf = (organizationId) => organizations.find((o) => String(o.id) === String(organizationId))?.type;
 
   useEffect(() => {
     const orgIds = [...new Set((editValues.institutes || []).map((i) => i.organizationId).filter(Boolean))];
@@ -157,7 +154,7 @@ function PrivateOffice() {
         if (i !== idx) return inst;
         if (field === "organizationId") {
           const org = organizations.find((o) => String(o.id) === String(value));
-          return { ...inst, organizationId: value, organizationName: org?.name ?? "", instituteId: "", instituteName: "" };
+          return { ...inst, organizationId: value, organizationName: org?.name ?? "", instituteId: "", instituteName: "", positionId: "" };
         }
         if (field === "instituteId") {
           const list = institutesMap[inst.organizationId] || [];
@@ -193,9 +190,11 @@ function PrivateOffice() {
 
   const validate = () => {
     if (!editValues.lastName.trim() || !editValues.firstName.trim()) return "Заполните Фамилию и Имя.";
-    if (!Array.isArray(editValues.institutes) || editValues.institutes.length === 0) return "Добавьте хотя бы один институт.";
+    if (!Array.isArray(editValues.institutes) || editValues.institutes.length === 0) return "Добавьте хотя бы одно место работы.";
     const bad = editValues.institutes.some((i) => !String(i.organizationName ?? "").trim() || !String(i.instituteName ?? "").trim());
-    if (bad) return "Заполните Учреждение и Институт для каждого места.";
+    if (bad) return "Заполните учреждение и подразделение для каждого места.";
+    const noPosition = editValues.institutes.some((i) => !i.positionId && positionsMap[i.organizationId]?.length > 0);
+    if (noPosition) return "Укажите должность для каждого места работы.";
     return null;
   };
 
@@ -212,13 +211,13 @@ function PrivateOffice() {
         lastName: String(editValues.lastName).trim(),
         middleName: String(editValues.middleName).trim(),
         email: String(editValues.email).trim(),
-        positionId: parseInt(editValues.positionId, 10) || 0,
         institutes: editValues.institutes.map((i) => ({
           organizationId: parseInt(i.organizationId, 10) || 0,
           organizationName: String(i.organizationName ?? "").trim(),
           instituteId: parseInt(i.instituteId, 10) || 0,
           instituteName: String(i.instituteName ?? "").trim(),
           isRegular: i.isRegular === true,
+          positionId: parseInt(i.positionId, 10) || null,
         })),
       };
       await api.post("/api/teacher/profile/update", payload, {
@@ -242,7 +241,7 @@ function PrivateOffice() {
 
   const initials = `${(profile?.lastName ?? "").trim().charAt(0)}${(profile?.firstName ?? "").trim().charAt(0)}`.toUpperCase() || "?";
   const fullName = [profile?.lastName, profile?.firstName, profile?.middleName].filter((v) => (v ?? "").trim()).join(" ");
-  const positionName = positions.find((p) => String(p.id) === String(profile?.positionId))?.name || profile?.position || "";
+  const positionNames = [...new Set((profile?.institutes ?? []).map((i) => i.positionName).filter(Boolean))];
 
   const field = (label, value, full = false) => (
     <div className={`rp-field${full ? " rp-field--full" : ""}`}>
@@ -286,7 +285,7 @@ function PrivateOffice() {
                   <div>
                     <h2 className="rp-profile__name">{fullName || "Без имени"}</h2>
                     <div className="rp-profile__meta">
-                      {positionName && <span className="rp-badge rp-badge--brand">{positionName}</span>}
+                      {positionNames.map((name) => <span className="rp-badge rp-badge--brand" key={name}>{name}</span>)}
                     </div>
                   </div>
                 </div>
@@ -297,17 +296,16 @@ function PrivateOffice() {
                   {field("Имя", profile.firstName)}
                   {field("Отчество", profile.middleName)}
                   {field("Email", profile.email)}
-                  {field("Должность", positionName, true)}
                 </div>
 
-                <div className="rp-section-label">Институты</div>
+                <div className="rp-section-label">Места работы</div>
                 {profile.institutes?.length > 0 ? (
                   <div className="rp-list">
                     {profile.institutes.map((inst, idx) => (
                       <div className="rp-list-card" key={inst.instituteId ?? idx}>
                         <div className="rp-list-card__main">
                           <div className="rp-list-card__title">{inst.instituteName || "—"}</div>
-                          <div className="rp-list-card__sub">{inst.organizationName || "—"}</div>
+                          <div className="rp-list-card__sub">{[inst.organizationName || "—", inst.positionName].filter(Boolean).join(" · ")}</div>
                         </div>
                         <div className="rp-list-card__aside">
                           <span className={`rp-badge ${inst.isRegular ? "rp-badge--regular" : "rp-badge--inactive"}`}>
@@ -318,7 +316,7 @@ function PrivateOffice() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rp-empty">Нет информации об институтах.</div>
+                  <div className="rp-empty">Нет информации о местах работы.</div>
                 )}
               </div>
               <div className="rp-card__foot">
@@ -352,20 +350,9 @@ function PrivateOffice() {
                     <input id="po-email" type="email" className="rp-input" value={editValues.email} readOnly disabled />
                     <span className="rp-hint">Email нельзя изменить</span>
                   </div>
-                  <div className="rp-form-group rp-form-group--full">
-                    <label className="rp-label" htmlFor="po-position">Должность</label>
-                    <div className="rp-control rp-control--select">
-                      <select id="po-position" className="rp-input rp-select" value={editValues.positionId} onChange={(e) => handleInputChange("positionId", e.target.value)}>
-                        <option value="">Выберите должность</option>
-                        {positions.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name} {p.reduction ? `(${p.reduction})` : ""}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
                 </div>
 
-                <div className="rp-section-label">Институты</div>
+                <div className="rp-section-label">Места работы</div>
 
                 <div className="rp-stack">
                   {editValues.institutes.map((inst, idx) => (
@@ -387,11 +374,20 @@ function PrivateOffice() {
                           </div>
                         </div>
                         <div className="rp-form-group">
-                          <label className="rp-label" htmlFor={`po-inst-${idx}`}>Институт<span className="rp-required">*</span></label>
+                          <label className="rp-label" htmlFor={`po-inst-${idx}`}>{unitTerms(typeOf(inst.organizationId)).Unit}<span className="rp-required">*</span></label>
                           <div className="rp-control rp-control--select">
                             <select id={`po-inst-${idx}`} className="rp-input rp-select" value={inst.instituteId} onChange={(e) => handleInstituteChange(idx, "instituteId", e.target.value)} required disabled={!inst.organizationId}>
-                              <option value="">Выберите институт</option>
+                              <option value="">{unitTerms(typeOf(inst.organizationId)).chooseUnit}</option>
                               {(institutesMap[inst.organizationId] || []).map((ins) => (<option key={ins.id} value={ins.id}>{ins.name}</option>))}
+                            </select>
+                          </div>
+                        </div>
+                        <div className="rp-form-group rp-form-group--full">
+                          <label className="rp-label" htmlFor={`po-position-${idx}`}>Должность<span className="rp-required">*</span></label>
+                          <div className="rp-control rp-control--select">
+                            <select id={`po-position-${idx}`} className="rp-input rp-select" value={inst.positionId ?? ""} onChange={(e) => handleInstituteChange(idx, "positionId", e.target.value)} disabled={!inst.organizationId}>
+                              <option value="">Выберите должность</option>
+                              {(positionsMap[inst.organizationId] || []).map((p) => (<option key={p.id} value={p.id}>{p.name}{p.reduction ? ` (${p.reduction})` : ""}</option>))}
                             </select>
                           </div>
                         </div>
@@ -404,7 +400,7 @@ function PrivateOffice() {
                     </div>
                   ))}
 
-                  <button type="button" className="rp-btn rp-btn--dashed" onClick={handleAddInstitute}>+ Добавить институт</button>
+                  <button type="button" className="rp-btn rp-btn--dashed" onClick={handleAddInstitute}>+ Добавить место работы</button>
                 </div>
 
                 {error && <div className="rp-alert rp-alert--error" role="alert" style={{ marginTop: "var(--space-4)" }}><div className="rp-alert__body"><span className="rp-alert__text">{error}</span></div></div>}

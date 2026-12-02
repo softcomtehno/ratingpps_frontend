@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import api from '../../services/api';
 import { Page, Alert, Empty, Field } from "../../components/ui";
+import useUnitTerms from "../../hooks/useUnitTerms";
 
 export default function ExpertDashboard() {
+    const terms = useUnitTerms();
     const [expertInfo, setExpertInfo] = useState(null);
     const [history, setHistory] = useState([]);
 
@@ -78,7 +80,7 @@ export default function ExpertDashboard() {
                             <Field label="Объект начисления">
                                 <div className="rp-btn-group">
                                     <button type="button" className="rp-btn rp-btn--outline" aria-pressed={targetType === "teacher"} onClick={() => pickType("teacher")}>Преподаватель</button>
-                                    <button type="button" className="rp-btn rp-btn--outline" aria-pressed={targetType === "institute"} onClick={() => pickType("institute")}>Институт</button>
+                                    <button type="button" className="rp-btn rp-btn--outline" aria-pressed={targetType === "institute"} onClick={() => pickType("institute")}>{terms.Unit}</button>
                                 </div>
                             </Field>
 
@@ -94,7 +96,7 @@ export default function ExpertDashboard() {
                                             id="exp-search"
                                             className="rp-input"
                                             type="search"
-                                            placeholder={`Имя ${targetType === "teacher" ? "преподавателя" : "института"}…`}
+                                            placeholder={`Имя ${targetType === "teacher" ? "преподавателя" : terms.unitGen}…`}
                                             value={search}
                                             onChange={(e) => setSearch(e.target.value)}
                                             autoComplete="off"

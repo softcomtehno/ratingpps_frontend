@@ -3,8 +3,11 @@ import api from '../../services/api';
 import { Link } from "react-router-dom";
 import { Page, Loading, Alert, Empty, ConfirmButton } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
+import useUnitTerms from "../../hooks/useUnitTerms";
+import { unitTerms } from "../../utils/terms";
 
 export default function DirectorInstitutePanel() {
+    const terms = useUnitTerms();
     const [institute, setInstitute] = useState(null);
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -34,7 +37,7 @@ export default function DirectorInstitutePanel() {
                 setEditTotal(data.teacherTotal ?? 0);
                 setTeachers(Array.isArray(data.teachers) ? data.teachers : []);
             } catch (e) {
-                if (mounted) setError(e.response?.data?.message || "Ошибка загрузки данных института");
+                if (mounted) setError(e.response?.data?.message || "Ошибка загрузки данных");
             } finally {
                 if (mounted) setLoading(false);
             }
@@ -70,10 +73,10 @@ export default function DirectorInstitutePanel() {
     };
 
     return (
-        <Page eyebrow="Кабинет директора" title="Мой институт">
+        <Page eyebrow={terms.headCabinet} title={terms.myUnit}>
             <DirectorStageNav />
 
-            {loading && <Loading>Загрузка данных института…</Loading>}
+            {loading && <Loading>Загрузка данных…</Loading>}
             {error && !loading && <Alert kind="error">{error}</Alert>}
 
             {!loading && !error && institute && (
@@ -85,7 +88,7 @@ export default function DirectorInstitutePanel() {
                                 <div>
                                     <p className="rp-card__sub">{institute.organizationName}</p>
                                     <h2 className="rp-profile__name">{institute.name}</h2>
-                                    <div className="rp-profile__meta"><span className="rp-badge rp-badge--brand">Директор института</span></div>
+                                    <div className="rp-profile__meta"><span className="rp-badge rp-badge--brand">{unitTerms(institute.organizationType).headOfUnit}</span></div>
                                 </div>
                             </div>
 

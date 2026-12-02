@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Page, Loading, Alert } from "../components/ui";
 import api from "../services/api";
+import { unitTerms } from "../utils/terms";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 
@@ -58,8 +59,9 @@ function OrganizationPage() {
 
   const sections = org ? [
     { to: `/organization/${org.id}/teachers`, title: "Рейтинг преподавателей", desc: "Список преподавателей организации и их баллы." },
-    { to: `/organization/${org.id}/institutes`, title: "Рейтинг институтов", desc: "Рейтинг институтов внутри организации по баллам." },
+    { to: `/organization/${org.id}/institutes`, title: `Рейтинг ${unitTerms(org.type).unitsGen}`, desc: `Рейтинг ${unitTerms(org.type).unitsGen} внутри организации по баллам.` },
     { to: `/organization/${org.id}/awards-rating`, title: "Рейтинг по наградам", desc: "Рейтинг преподавателей организации по выбранной награде." },
+    { to: `/organization/${org.id}/positions-rating`, title: "Рейтинг по должностям", desc: "Рейтинг преподавателей среди коллег на той же должности." },
   ] : [];
 
   return (

@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import api from '../../../services/api';
 import { AdminPage, Loading, Empty } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
+import useUnitTerms from "../../../hooks/useUnitTerms";
 
 function AdminInstituteAwards() {
+    const terms = useUnitTerms();
     const token = useAuthToken();
 
     const [institutes, setInstitutes] = useState([]);
@@ -85,10 +87,10 @@ function AdminInstituteAwards() {
     const hasAnyAwards = answers.length > 0;
 
     return (
-        <AdminPage title="Награды институтов" eyebrow="Модерация ответов институтов">
+        <AdminPage title={`Награды ${terms.unitsGen}`} eyebrow={`Модерация ответов ${terms.unitsGen}`}>
             <div className="rp-split">
                 <aside className="rp-card rp-split__side">
-                    <div className="rp-card__head"><h2 className="rp-card__title">Институты</h2></div>
+                    <div className="rp-card__head"><h2 className="rp-card__title">{terms.Units}</h2></div>
                     <div className="rp-card__body rp-stack">
                         <input
                             className="rp-input"
@@ -100,7 +102,7 @@ function AdminInstituteAwards() {
                         />
                         <div className="rp-pick">
                             {filteredInstitutes.length === 0 ? (
-                                <p className="rp-muted-text">Институты не найдены</p>
+                                <p className="rp-muted-text">Ничего не найдено</p>
                             ) : (
                                 filteredInstitutes.map((inst) => (
                                     <button
@@ -119,7 +121,7 @@ function AdminInstituteAwards() {
                 </aside>
 
                 <div className="rp-stack rp-split__main">
-                    {!selectedInstitute && <Empty>Выберите институт слева</Empty>}
+                    {!selectedInstitute && <Empty>{terms.chooseUnit} слева</Empty>}
                     {selectedInstitute && loadingAnswers && <Loading>Загрузка данных…</Loading>}
 
                     {selectedInstitute && !loadingAnswers && (
@@ -137,7 +139,7 @@ function AdminInstituteAwards() {
                             </section>
 
                             {!hasAnyAwards ? (
-                                <Empty>У этого института нет ответов</Empty>
+                                <Empty>Ответов пока нет</Empty>
                             ) : (
                                 <>
                                     <section className="rp-card">

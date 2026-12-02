@@ -4,6 +4,7 @@ import { Page, Loading, Alert } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
+import { unitTerms } from "../utils/terms";
 
 export default function OrganizationInstituteTeachersPage() {
   const { id, instituteId } = useParams();
@@ -15,6 +16,15 @@ export default function OrganizationInstituteTeachersPage() {
   const selectedYearName = selectedYear?.name ?? selectedYear?.yearName ?? "Не выбран";
 
   const [data, setData] = useState(null);
+  const [orgType, setOrgType] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get(`/api/organizations/${orgId}`)
+      .then((res) => { if (!cancelled) setOrgType(res.data?.type); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [orgId]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -30,7 +40,7 @@ export default function OrganizationInstituteTeachersPage() {
         const res = await api.get(`/api/rating/organization/${orgId}/institutes/${instId}/teachers`, { params });
         if (!cancelled) setData(res.data);
       } catch (e) {
-        if (!cancelled) setError("Ошибка загрузки преподавателей института");
+        if (!cancelled) setError("Ошибка загрузки преподавателей");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -50,13 +60,15 @@ export default function OrganizationInstituteTeachersPage() {
     background: `conic-gradient(var(--green-600) 0 ${completionPct}%, var(--neutral-bg) ${completionPct}% 100%)`,
   };
 
-  const title = `${data?.institute?.name ?? `Институт #${instId}`}${data?.institute?.reduction ? ` (${data.institute.reduction})` : ""}`;
+  const title = `${data?.institute?.name ?? `№ ${instId}`}${data?.institute?.reduction ? ` (${data.institute.reduction})` : ""}`;
+
+  const terms = unitTerms(orgType);
 
   return (
     <Page
       eyebrow={`Данные за учебный год: ${selectedYearName}`}
       title={title}
-      actions={<Link to={`/organization/${orgId}/institutes`} className="rp-btn rp-btn--outline rp-btn--sm">← К рейтингу институтов</Link>}
+      actions={<Link to={`/organization/${orgId}/institutes`} className="rp-btn rp-btn--outline rp-btn--sm">← К рейтингу {terms.unitsGen}</Link>}
     >
       <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
 
@@ -89,7 +101,7 @@ export default function OrganizationInstituteTeachersPage() {
 
           <section className="rp-table-card">
             <header className="rp-table-card__head">
-              <h2 className="rp-table-card__title">Преподаватели института</h2>
+              <h2 className="rp-table-card__title">Преподаватели {terms.unitGen}</h2>
             </header>
             <div className="rp-table-wrap">
               <table className="rp-table">
@@ -125,7 +137,7 @@ export default function OrganizationInstituteTeachersPage() {
                     );
                   })}
                   {teachers.length === 0 && (
-                    <tr><td colSpan="4" className="rp-muted-text">Для этого института пока нет преподавателей</td></tr>
+                    <tr><td colSpan="4" className="rp-muted-text">Преподавателей пока нет</td></tr>
                   )}
                 </tbody>
               </table>
