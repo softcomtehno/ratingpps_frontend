@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import api from "../../../services/api";
 import { Page, Alert, Modal, Field, Empty, ConfirmButton } from "../../../components/ui";
 import { Link } from "react-router-dom";
+import { unitTerms } from "../../../utils/terms";
 
 export default function AdminOrgInstitutesPage() {
     const { id } = useParams(); // organization id
@@ -13,6 +14,8 @@ export default function AdminOrgInstitutesPage() {
     const [showModal, setShowModal] = useState(false);
     const [currentInstitute, setCurrentInstitute] = useState(null);
     const [formData, setFormData] = useState({ name: "", reduction: "", teacherTotal: "" });
+
+    const terms = unitTerms(organization?.type);
 
     const fetchData = useCallback(async () => {
         try {
@@ -70,7 +73,7 @@ export default function AdminOrgInstitutesPage() {
             fetchData();
         } catch (err) {
             console.error(err);
-            setMessage("Ошибка при сохранении института.");
+            setMessage(`Ошибка при сохранении ${terms.unitGen}.`);
         }
     };
 
@@ -80,17 +83,17 @@ export default function AdminOrgInstitutesPage() {
             fetchData();
         } catch (err) {
             console.error(err);
-            setMessage("Ошибка при удалении института.");
+            setMessage(`Ошибка при удалении ${terms.unitGen}.`);
         }
     };
 
     return (
         <Page
-            eyebrow="Институты организации"
+            eyebrow={`${terms.Units} организации`}
             title={organization?.name || "Загрузка…"}
             actions={
                 <>
-                    <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={() => handleOpenModal()}>+ Добавить институт</button>
+                    <button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={() => handleOpenModal()}>{`+ Добавить ${terms.unit}`}</button>
                     <Link to="/admin/organization" className="rp-btn rp-btn--outline rp-btn--sm">← К организациям</Link>
                 </>
             }
@@ -98,7 +101,7 @@ export default function AdminOrgInstitutesPage() {
             {message && <Alert kind="error" onClose={() => setMessage(null)}>{message}</Alert>}
 
             {institutes.length === 0 ? (
-                <Empty>Институтов пока нет</Empty>
+                <Empty>{terms.noUnitsYet}</Empty>
             ) : (
                 <section className="rp-table-card">
                     <div className="rp-table-wrap">
@@ -120,7 +123,7 @@ export default function AdminOrgInstitutesPage() {
                                         <td className="rp-num">
                                             <div className="rp-inline-form" style={{ justifyContent: "flex-end" }}>
                                                 <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => handleOpenModal(inst)}>Изменить</button>
-                                                <ConfirmButton label="Удалить" title="Удаляет институт со всеми его данными" onConfirm={() => handleDelete(inst.id)} />
+                                                <ConfirmButton label="Удалить" title={`Удаляет ${terms.unit} со всеми данными`} onConfirm={() => handleDelete(inst.id)} />
                                             </div>
                                         </td>
                                     </tr>
@@ -133,7 +136,7 @@ export default function AdminOrgInstitutesPage() {
 
             {showModal && (
                 <Modal
-                    title={currentInstitute ? "Редактировать институт" : "Новый институт"}
+                    title={currentInstitute ? `Редактировать ${terms.unit}` : terms.newUnit}
                     onClose={handleCloseModal}
                     footer={
                         <>
@@ -143,7 +146,7 @@ export default function AdminOrgInstitutesPage() {
                     }
                 >
                     <form id="inst-form" onSubmit={handleSubmit} className="rp-stack">
-                        <Field label="Название института" id="inst-name" required>
+                        <Field label={`Название ${terms.unitGen}`} id="inst-name" required>
                             <input id="inst-name" name="name" type="text" className="rp-input" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
                         </Field>
                         <Field label="Сокращение" id="inst-reduction" hint="Необязательно">

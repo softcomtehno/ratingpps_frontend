@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminPage, Alert, Loading, Empty } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
+import useUserRole from "../../../hooks/useUserRole";
 import api from "../../../services/api";
 
 export default function AdminPositions() {
   const token = useAuthToken();
+  const { organization, isSuperAdmin } = useUserRole(token);
+  // Без выбранной организации суперадмин видит все списки, но добавить некуда.
+  const mustPick = isSuperAdmin && !organization;
   const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
   const [positions, setPositions] = useState([]);
@@ -89,8 +93,10 @@ export default function AdminPositions() {
   };
 
   return (
-    <AdminPage title="Должности" eyebrow="Добавление и редактирование позиций преподавателей">
-      <section className="rp-card">
+    <AdminPage title="Должности" eyebrow={organization ? `Должности организации «${organization.name}»` : "У каждой организации свой список должностей"}>
+      {mustPick && <Alert kind="info">Чтобы добавить должность, выберите организацию в верхнем меню.</Alert>}
+
+      {!mustPick && <section className="rp-card">
         <div className="rp-card__head"><h2 className="rp-card__title">Добавить должность</h2></div>
         <div className="rp-card__body">
           <div className="rp-inline-form">
@@ -101,7 +107,7 @@ export default function AdminPositions() {
             </button>
           </div>
         </div>
-      </section>
+      </section>}
 
       {error && <Alert kind="error" onClose={() => setError("")}>{error}</Alert>}
 
@@ -127,7 +133,7 @@ export default function AdminPositions() {
                       <div className="rp-list-card__icon">{(position.name || "?")[0]}</div>
                       <div className="rp-list-card__main">
                         <div className="rp-list-card__title">{position.name}</div>
-                        <div className="rp-list-card__sub">{position.reduction || "Без сокращения"}</div>
+                        <div className="rp-list-card__sub">{[mustPick && position.organizationName, position.reduction || "Без сокращения"].filter(Boolean).join(" · ")}</div>
                       </div>
                       <div className="rp-list-card__aside">
                         <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => startEdit(position)}>Редактировать</button>

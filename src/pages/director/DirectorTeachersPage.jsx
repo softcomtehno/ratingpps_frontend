@@ -3,8 +3,10 @@ import api from '../../services/api';
 import { Link } from "react-router-dom";
 import { Page, Loading, Alert, Empty, ConfirmButton } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
+import useUnitTerms from "../../hooks/useUnitTerms";
 
 export default function DirectorTeachersPage() {
+    const terms = useUnitTerms();
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -52,7 +54,7 @@ export default function DirectorTeachersPage() {
         .sort((a, b) => (b.totalScore ?? b.score ?? 0) - (a.totalScore ?? a.score ?? 0));
 
     return (
-        <Page eyebrow="Кабинет директора" title="Сотрудники">
+        <Page eyebrow={terms.headCabinet} title="Сотрудники">
             <DirectorStageNav />
 
             {loading && <Loading>Загрузка сотрудников…</Loading>}

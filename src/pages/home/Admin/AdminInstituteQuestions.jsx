@@ -2,11 +2,13 @@ import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
 import { AdminPage, Alert, Loading, Empty, Modal, Field, ConfirmButton } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
+import useUnitTerms from "../../../hooks/useUnitTerms";
 
 const EMPTY_TITLE = { titleName: "", isActive: true };
 const EMPTY_SUB = { subtitleName: "", point: "" };
 
 export default function AdminInstituteQuestions() {
+    const terms = useUnitTerms();
     const token = useAuthToken();
     const authHeader = { Authorization: `Bearer ${token}` };
 
@@ -175,7 +177,7 @@ export default function AdminInstituteQuestions() {
     );
 
     return (
-        <AdminPage title="Вопросы институтов" eyebrow="Заголовки и подзаголовки для оценки институтов">
+        <AdminPage title={`Вопросы ${terms.unitsGen}`} eyebrow={`Заголовки и подзаголовки для оценки ${terms.unitsGen}`}>
             <nav className="rp-crumbs" aria-label="Путь">
                 <button type="button" className="rp-chip" aria-pressed={!selectedTitle} onClick={() => setSelectedTitle(null)}>Заголовки</button>
                 {selectedTitle && (

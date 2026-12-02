@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import useAuthToken from "../hooks/useAuthToken";
 import useTheme from "../hooks/useTheme";
 import { getOrganizationId, reconcileOrganization, setOrganizationId } from "../services/organization";
+import { unitTerms } from "../utils/terms";
 
 // Logo lives in /public; the file name has a space, so encode it for the URL
 const LOGO_SRC = encodeURI("/logo Int.png");
@@ -14,7 +15,7 @@ const menuByRole = {
   teacher: [{ to: "/private_office", label: "Личный кабинет" }],
   director: [
     { to: "/private_office", label: "Личный кабинет" },
-    { to: "/director", label: "Панель директора" },
+    { to: "/director" },
   ],
   admin: [
     { to: "/private_office", label: "Личный кабинет" },
@@ -113,7 +114,11 @@ const NavBar = () => {
     window.location.reload();
   };
 
-  const items = menuByRole[role] ?? menuByRole.visitor;
+  // Панель руководителя называется по типу его организации.
+  const headPanel = unitTerms((currentOrg ?? organizations[0])?.type).headPanel;
+  const items = (menuByRole[role] ?? menuByRole.visitor).map((item) =>
+    item.to === "/director" ? { ...item, label: headPanel } : item
+  );
   const current = (to) => (pathname === to ? "page" : undefined);
 
   return (
