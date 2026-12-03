@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import api from '../../services/api';
+import { chooseOption } from '../../test/chooseOption';
 import TeacherStep2 from './TeacherStep2';
 
 vi.mock('../../components/NavBar', () => ({ default: () => null }));
@@ -14,12 +15,14 @@ const answers = {
   '/api/organizations/3/positions': [{ id: 300, name: 'Преподаватель' }],
 };
 
+const optionIn = (trigger, value) => trigger.parentElement.querySelector(`select option[value="${value}"]`);
+
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const choose = async (label, value) => {
   const select = screen.getByLabelText(label);
-  await waitFor(() => expect(select.querySelector(`option[value="${value}"]`)).not.toBeNull());
-  fireEvent.change(select, { target: { value } });
+  await waitFor(() => expect(optionIn(select, value)).not.toBeNull());
+  chooseOption(select, value);
 };
 
 describe('first profile filling', () => {
@@ -33,9 +36,9 @@ describe('first profile filling', () => {
     fireEvent.click(screen.getByRole('button', { name: /Добавить место работы/ }));
 
     const [first, second] = screen.getAllByLabelText(/Учреждение/);
-    await waitFor(() => expect(first.querySelector('option[value="2"]')).not.toBeNull());
-    fireEvent.change(first, { target: { value: '2' } });
-    fireEvent.change(second, { target: { value: '3' } });
+    await waitFor(() => expect(optionIn(first, '2')).not.toBeNull());
+    chooseOption(first, '2');
+    chooseOption(second, '3');
 
     expect(screen.getByLabelText(/^Институт/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Отделение/)).toBeInTheDocument();
@@ -44,10 +47,10 @@ describe('first profile filling', () => {
     await choose(/^Отделение/, '30');
     const positions = screen.getAllByLabelText(/Должность/);
     expect(positions).toHaveLength(2);
-    await waitFor(() => expect(positions[1].querySelector('option[value="300"]')).not.toBeNull());
-    expect(positions[1].querySelector('option[value="200"]')).toBeNull();
-    fireEvent.change(positions[0], { target: { value: '200' } });
-    fireEvent.change(positions[1], { target: { value: '300' } });
+    await waitFor(() => expect(optionIn(positions[1], '300')).not.toBeNull());
+    expect(optionIn(positions[1], '200')).toBeNull();
+    chooseOption(positions[0], '200');
+    chooseOption(positions[1], '300');
 
     fireEvent.click(screen.getByRole('button', { name: /Сохранить и продолжить/ }));
 

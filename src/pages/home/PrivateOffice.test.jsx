@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import api from '../../services/api';
+import { chooseOption } from '../../test/chooseOption';
 import PrivateOffice from './PrivateOffice';
 import DirectorPrivateOffice from '../director/DirectorPrivateOffice';
 
@@ -29,6 +30,8 @@ const answers = {
   '/api/organizations/3/positions': [{ id: 300, name: 'Преподаватель' }],
 };
 
+const optionIn = (trigger, value) => trigger.parentElement.querySelector(`select option[value="${value}"]`);
+
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe.each([['teacher', PrivateOffice], ['head of a unit', DirectorPrivateOffice]])('profile of a %s', (_, Office) => {
@@ -42,8 +45,8 @@ describe.each([['teacher', PrivateOffice], ['head of a unit', DirectorPrivateOff
 
     fireEvent.click(screen.getByRole('button', { name: 'Редактировать' }));
     const positions = screen.getAllByLabelText(/Должность/);
-    await waitFor(() => expect(positions[0].querySelector('option[value="201"]')).not.toBeNull());
-    fireEvent.change(positions[0], { target: { value: '201' } });
+    await waitFor(() => expect(optionIn(positions[0], '201')).not.toBeNull());
+    chooseOption(positions[0], '201');
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(post).toHaveBeenCalled());

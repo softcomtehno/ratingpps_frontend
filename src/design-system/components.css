@@ -537,3 +537,38 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-linkish { border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; border-radius: var(--radius-sm); }
 .rp-linkish:hover .rp-list-card__title { color: var(--brand-ink); }
 .rp-linkish:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+
+/* ---------- Select (components/Select.jsx) ---------- */
+.rp-select-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%; }
+.rp-select__trigger { display: flex; align-items: center; text-align: left; }
+.rp-select__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-select__value.is-placeholder { color: var(--ink-placeholder); }
+.rp-select__trigger[aria-expanded="true"] { border-color: var(--brand-ink); box-shadow: 0 0 0 4px var(--focus-ring); }
+.rp-select-native { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; opacity: 0; pointer-events: none; }
+
+.rp-dropdown__panel {
+  position: fixed; z-index: 1100; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl);
+}
+.rp-dropdown__search { flex-shrink: 0; height: 40px; }
+.rp-dropdown__list { list-style: none; overflow-y: auto; overscroll-behavior: contain; min-height: 0; outline: none; }
+.rp-dropdown__option {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: 10px var(--space-3);
+  border-radius: var(--radius-md); cursor: pointer; font: 500 15px/20px var(--font-sans); overflow-wrap: anywhere;
+}
+.rp-dropdown__option.is-active { background: var(--surface-hover); }
+.rp-dropdown__option[aria-selected="true"] { background: var(--navy-50); color: var(--brand-ink); font-weight: 600; }
+.rp-dropdown__option[aria-disabled="true"] { color: var(--ink-muted); cursor: not-allowed; }
+.rp-dropdown__check { color: var(--green-600); flex-shrink: 0; }
+.rp-dropdown__none { padding: var(--space-3); text-align: center; color: var(--ink-muted); font: 400 14px/20px var(--font-sans); }
+
+/* На телефоне список — панель снизу */
+.rp-dropdown__backdrop { position: fixed; inset: 0; z-index: 1099; background: rgba(15, 23, 42, .55); }
+.rp-dropdown--sheet .rp-dropdown__panel {
+  left: 0; right: 0; bottom: 0; max-height: 80dvh; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  padding: var(--space-2) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+.rp-dropdown__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 0 0 var(--space-3); font: 700 16px/22px var(--font-sans); }
+.rp-dropdown--sheet .rp-dropdown__head .rp-icon-btn { width: 44px; height: 44px; }
+.rp-dropdown--sheet .rp-dropdown__option { min-height: 48px; font-size: 16px; }
+.rp-dropdown--sheet .rp-dropdown__search { height: 44px; font-size: 16px; }
