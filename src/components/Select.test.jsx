@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import Select from './Select';
 import { Modal } from './ui';
 import { chooseOption } from '../test/chooseOption';
@@ -69,13 +69,11 @@ describe('Select', () => {
       <form>{view({ required: true }, [<option key="" value="">Выберите</option>, <option key="1" value="1">Раз</option>])}</form>
     );
     let valid;
-    fireEvent.click(document.body);
-    valid = container.querySelector('form').checkValidity();
+    act(() => { valid = container.querySelector('form').checkValidity(); });
     expect(valid).toBe(false);
-    return screen.findByText('Выберите значение из списка').then(() => {
-      expect(trigger()).toHaveAttribute('aria-invalid', 'true');
-      chooseOption(trigger(), 1);
-    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Выберите значение из списка');
+    expect(trigger()).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger()).toHaveFocus();
   });
 
   it('does not open when disabled, and closes when it becomes disabled', () => {

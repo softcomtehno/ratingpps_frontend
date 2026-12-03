@@ -595,3 +595,38 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
   .rp-scroll.has-left.rp-scroll--pin2 .rp-table tr > :nth-child(2) { box-shadow: 8px 0 8px -8px rgba(15, 23, 42, .35); }
   .rp-scroll.has-right .rp-table-wrap { box-shadow: inset -12px 0 12px -12px rgba(15, 23, 42, .35); }
 }
+
+/* ---------- Таблицы-карточки на телефоне ---------- */
+.rp-sort-mobile { display: none; }
+.rp-table td[data-card="toggle"] { display: none; }
+@media (max-width: 640px) {
+  .rp-sort-mobile { display: flex; flex-direction: column; gap: 6px; }
+  .rp-scroll__bar { display: none; }
+  .rp-scroll .rp-table-wrap { overflow: visible; }
+  .rp-scroll .rp-table, .rp-scroll .rp-table tbody { display: block; min-width: 0; width: 100%; }
+  .rp-scroll .rp-table thead { display: none; }
+  .rp-scroll .rp-table tr { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--border); }
+  .rp-scroll .rp-table tr:last-child { border-bottom: 0; }
+  .rp-scroll .rp-table tbody tr:hover { background: transparent; }
+  /* обычная ячейка: «подпись — значение» */
+  .rp-scroll .rp-table td { order: 2; flex: 0 0 100%; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); min-width: 0; padding: 8px 0 0; border: 0; text-align: right; overflow-wrap: anywhere; }
+  .rp-scroll .rp-table td[data-label]::before { content: attr(data-label); color: var(--ink-muted); font: 500 13px/18px var(--font-sans); text-align: left; overflow-wrap: break-word; }
+  /* первая строка карточки: место, имя, итог */
+  .rp-scroll .rp-table td[data-card="place"] { order: 1; flex: 0 0 auto; padding: 0; color: var(--ink-muted); font-weight: 700; }
+  .rp-scroll .rp-table td[data-card="title"] { order: 1; flex: 1 1 0; justify-content: flex-start; padding: 0; text-align: left; }
+  .rp-scroll .rp-table td[data-card="total"] { order: 1; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 0; padding: 0; font-size: 17px; font-weight: 700; }
+  .rp-scroll .rp-table td[data-card="total"]::before { order: 2; font-size: 11px; line-height: 14px; }
+  .rp-scroll .rp-table td[data-card="wide"] { flex-direction: column; align-items: stretch; gap: 2px; text-align: left; }
+  .rp-scroll .rp-table td[data-card="extra"] { order: 3; display: none; }
+  .rp-scroll .rp-table tr[data-open] td[data-card="extra"] { display: flex; }
+  .rp-scroll .rp-table td[data-card="toggle"] { order: 4; display: flex; padding-top: var(--space-3); }
+  .rp-scroll .rp-table td[data-card="actions"] { order: 5; justify-content: stretch; padding-top: var(--space-3); }
+  .rp-scroll .rp-table td[data-card="actions"] > * { flex: 1; }
+  .rp-scroll .rp-table td[data-card="actions"] .rp-inline-form > .rp-btn { flex: 1; }
+  .rp-scroll .rp-person__name { white-space: normal; }
+  .rp-scroll .rp-person { text-align: left; }
+  .rp-scroll .rp-person__sub { overflow-wrap: anywhere; }
+  .rp-scroll .rp-avatar { display: none; }
+  .rp-scroll .rp-score { flex-direction: column-reverse; align-items: flex-end; gap: 4px; }
+  .rp-scroll .rp-score__bar { display: block; width: 56px; }
+}

@@ -136,16 +136,16 @@ export default function OrganizationAwardTeachersPage() {
               <tbody>
                 {rows.map((row, idx) => (
                   <tr key={`${row.teacherId}-${idx}`}>
-                    <td>{idx + 1}</td>
-                    <td>
+                    <td data-card="place">{idx + 1}</td>
+                    <td data-card="title">
                       <Link className="rp-person__name" to={`/user/${row.teacherId}?orgId=${orgId}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`}>{row.name}</Link>
                     </td>
-                    <td>{row.institute}</td>
-                    <td className="rp-num"><strong>{Number(row.point ?? 0).toFixed(2)}</strong></td>
+                    <td data-card="wide">{row.institute}</td>
+                    <td className="rp-num" data-card="total" data-label="Баллы"><strong>{Number(row.point ?? 0).toFixed(2)}</strong></td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan="4" className="rp-muted-text">Нет преподавателей с этой наградой в выбранном году</td></tr>
+                  <tr><td colSpan="4" data-card="wide" className="rp-muted-text">Нет преподавателей с этой наградой в выбранном году</td></tr>
                 )}
               </tbody>
             </table>

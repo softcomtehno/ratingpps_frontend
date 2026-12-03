@@ -165,15 +165,15 @@ export default function AdminExperts() {
                                     <tbody>
                                         {allAdjustments.map((a) => (
                                             <tr key={a.id}>
-                                                <td>{a.expertName}</td>
-                                                <td>{a.targetName}</td>
-                                                <td className="rp-num">
+                                                <td data-card="title"><strong>{a.expertName}</strong></td>
+                                                <td data-label="Кому / куда">{a.targetName}</td>
+                                                <td className="rp-num" data-card="total">
                                                     <span className={`rp-badge ${a.points > 0 ? "rp-badge--active" : "rp-badge--danger"}`}>
                                                         {a.points > 0 ? `+${a.points}` : a.points}
                                                     </span>
                                                 </td>
-                                                <td>{a.reason}</td>
-                                                <td>
+                                                <td data-card="wide" data-label="Причина">{a.reason}</td>
+                                                <td data-card="actions">
                                                     <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => toggleAdjustmentStatus(a.id)}>
                                                         {a.isActive ? "Заморозить" : "Разморозить"}
                                                     </button>

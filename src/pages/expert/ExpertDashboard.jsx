@@ -160,15 +160,15 @@ export default function ExpertDashboard() {
                                 <tbody>
                                     {history.map((row) => (
                                         <tr key={row.id}>
-                                            <td><strong>{row.targetName}</strong></td>
-                                            <td className="rp-num">
+                                            <td data-card="title"><strong>{row.targetName}</strong></td>
+                                            <td className="rp-num" data-card="total">
                                                 <span className={`rp-badge ${row.points > 0 ? "rp-badge--active" : "rp-badge--danger"}`}>
                                                     {row.points > 0 ? `+${row.points}` : row.points}
                                                 </span>
                                             </td>
-                                            <td>{row.reason}</td>
-                                            <td className="rp-muted-text">{row.createdAt.split(" ")[0]}</td>
-                                            <td>
+                                            <td data-card="wide" data-label="Причина">{row.reason}</td>
+                                            <td className="rp-muted-text" data-label="Дата">{row.createdAt.split(" ")[0]}</td>
+                                            <td data-label="Статус">
                                                 <span className={`rp-badge ${row.isActive ? "rp-badge--active" : "rp-badge--inactive"}`}>
                                                     {row.isActive ? "Активен" : "Заморожен"}
                                                 </span>

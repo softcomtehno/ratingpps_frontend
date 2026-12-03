@@ -145,7 +145,8 @@ function Select({ children, value, onChange, id, name, required, disabled, class
   const onInvalid = (e) => {
     e.preventDefault();
     setInvalid(true);
-    if (e.target.form?.querySelector("input:invalid, select:invalid, textarea:invalid") === e.target) {
+    const first = [...(e.target.form?.elements ?? [])].find((el) => el.willValidate && !el.validity.valid);
+    if (first === e.target) {
       triggerRef.current.focus();
       triggerRef.current.scrollIntoView?.({ block: "center" });
     }
