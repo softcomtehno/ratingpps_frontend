@@ -7,6 +7,7 @@
 | `tokens.css` | токены: цвета и тени для светлой и тёмной темы, отступы, радиусы, шрифт. Сгенерирован из `tokens.json` дизайн-системы, руками не править. |
 | `components.css` | компоненты с префиксом `rp-`: NavBar, Button, Badge, Card, OrgCard, Input, Checkbox / Radio / Switch, Alert / Toast, RatingTable, StageTabs, YearSelector. |
 | `page.css` | каркас страницы: `rp-page`, `rp-container`, `rp-page-head`. |
+| `mobile.css` | уточнения для телефона (до 640px), подключается последним. |
 
 ## Как пользоваться
 

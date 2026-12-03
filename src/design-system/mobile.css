@@ -1,0 +1,119 @@
+/* Телефон. Подключается последним и только уточняет компоненты.
+   Правила: касания не меньше 44px, шрифт полей не меньше 16px (иначе iPhone
+   увеличивает страницу при фокусе), всё в одну колонку. */
+
+.rp-nav__phone-only { display: none; }
+.rp-nav__link { white-space: nowrap; }
+.rp-nav__org { min-width: 0; }
+
+@media (max-width: 640px) {
+  /* ---------- Шапка: бренд и кнопки сверху, организация строкой ниже ---------- */
+  .rp-nav { padding: var(--space-2) var(--space-2) 0; }
+  .rp-nav__in { flex-wrap: wrap; column-gap: var(--space-1); row-gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+  .rp-nav__brand { min-height: 44px; margin-right: auto; }
+  .rp-nav__title { font-size: 17px; }
+  .rp-nav__list { display: contents; }
+  .rp-nav__list > li { list-style: none; }
+  .rp-nav__list > li.rp-nav__bar-link { display: none; }
+  .rp-nav__toggle { width: 44px; height: 44px; }
+  .rp-nav__org { order: 5; flex: 0 0 100%; min-width: 0; }
+  .rp-nav__org-btn { width: 100%; max-width: none; height: 44px; justify-content: space-between; font-size: 15px; }
+  .rp-nav__org-list { left: 0; right: 0; width: auto; min-width: 0; }
+  .rp-nav__org-option { min-height: 48px; text-align: left; }
+  .rp-nav__menu { left: 0; right: 0; z-index: 30; }
+  .rp-nav__menu .rp-nav__phone-only { display: list-item; }
+  .rp-nav__menu .rp-nav__sep.rp-nav__phone-only { display: block; }
+  .rp-nav__item { min-height: 48px; box-sizing: border-box; }
+
+  /* ---------- Страница ---------- */
+  .rp-container { padding: var(--space-4) var(--space-3) 0; }
+  .rp-page-head { flex-wrap: wrap; }
+  .rp-page-head__title { overflow-wrap: break-word; hyphens: auto; }
+  .rp-page-head > div:not(.rp-page-head__actions) { flex: 1 1 0; min-width: 60%; }
+  .rp-page-head > .rp-page-head__actions { flex: 0 0 100%; margin-left: 0; }
+  .rp-page-head__actions > * { flex: 1 1 auto; }
+  .rp-stats { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-2); }
+  .rp-stat { padding: var(--space-3); }
+  .rp-stat__value { font-size: 20px; line-height: 26px; }
+
+  /* ---------- Кнопки и касания ---------- */
+  .rp-btn { white-space: normal; text-align: center; height: auto; min-height: var(--btn-h); padding-top: 6px; padding-bottom: 6px; }
+  .rp-btn--sm { --btn-h: 44px; font-size: 14px; }
+  .rp-icon-btn, .rp-icon-btn--sm { width: 44px; height: 44px; flex-shrink: 0; }
+  .rp-chip { height: auto; min-height: 44px; padding-top: 6px; padding-bottom: 6px; font-size: 14px; text-align: left; }
+  .rp-segment { max-width: 100%; overflow-x: auto; }
+  .rp-segment__item { height: 44px; }
+  .rp-checkbox, .rp-switch { min-height: 44px; }
+  .rp-checkbox input[type="checkbox"], .rp-checkbox input[type="radio"] { flex-shrink: 0; }
+  a.rp-person__name, .rp-award__link, .rp-crumbs a, .rp-linkish { min-height: 44px; }
+  a.rp-person__name, .rp-award__link { display: inline-flex; align-items: center; }
+  .rp-pick__item { min-height: 44px; }
+  .rp-person__name { white-space: normal; overflow-wrap: break-word; min-width: 0; }
+
+  /* ---------- Поля и формы ---------- */
+  .rp-input, .rp-input--sm, textarea.rp-input { font-size: 16px; }
+  .rp-input--sm { height: 44px; }
+  .rp-form-grid, .rp-field-grid, .rp-user-grid { grid-template-columns: 1fr; }
+  .rp-inline-form { flex-direction: column; align-items: stretch; }
+  .rp-inline-form .rp-input { flex: none; min-width: 0; width: 100%; }
+  .rp-card__head, .rp-card__body, .rp-card__foot, .rp-accordion__head { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .rp-card__head { flex-wrap: wrap; gap: var(--space-3); }
+  .rp-card__foot > .rp-btn, .rp-actions-row > .rp-btn { flex: 1 1 auto; }
+  .rp-accordion__head { min-height: 52px; }
+  .rp-accordion__head .rp-card__title { min-width: 0; }
+  .rp-table-card__head { padding: var(--space-3) var(--space-4); }
+  .rp-sticky-bar { bottom: var(--space-2); }
+  .rp-sticky-bar > .rp-btn { flex: 1 1 auto; }
+
+  /* ---------- Выбор года и разделы кабинета ---------- */
+  .rp-years__label { flex: 0 0 100%; }
+  /* годы в одну строку, лишние листаются пальцем */
+  .rp-years__list { width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .rp-years__list .rp-chip { flex: 1 0 auto; justify-content: center; white-space: nowrap; }
+  .rp-stagenav__group { display: grid; grid-template-columns: 1fr 1fr; }
+  .rp-stagenav__group .rp-chip { justify-content: center; text-align: center; border-radius: var(--radius-lg); line-height: 17px; overflow-wrap: break-word; hyphens: auto; }
+  .rp-stagenav__group .rp-chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* ---------- Списки внутри карточек ---------- */
+  /* сверху значок и название, значки состояния и кнопки — строкой ниже */
+  .rp-list-card, .rp-award__top { flex-wrap: wrap; }
+  .rp-list-card > * { min-width: 0; }
+  .rp-award__top > .rp-list-card__main, .rp-list-card > .rp-list-card__main { flex: 1 1 60%; min-width: 0; overflow-wrap: break-word; }
+  .rp-list-card.rp-award > *, .rp-list-card.rp-institute-edit > * { flex: 0 0 auto; width: 100%; }
+  .rp-list-card .rp-list-card__aside { width: 100%; padding-left: 0; justify-content: flex-start; gap: var(--space-2); }
+  .rp-list-card .rp-list-card__aside > .rp-btn { flex: 1 1 auto; }
+  .rp-profile { align-items: flex-start; }
+  .rp-profile > div { min-width: 0; overflow-wrap: break-word; }
+  .rp-profile__meta .rp-badge { height: auto; min-height: 24px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+  /* ---------- Карточки организаций: логотип слева, а не на пол-экрана ---------- */
+  .rp-org-card { display: flex; flex-direction: row; align-items: stretch; }
+  .rp-org-card__media { flex: 0 0 92px; width: 92px; height: auto; min-height: 92px; padding: var(--space-3); border-bottom: 0; border-right: 1px solid var(--border-soft); }
+  .rp-org-card__body { flex: 1; min-width: 0; flex-wrap: wrap; align-content: center; }
+  .rp-org-card__body > .rp-org-card__main { flex: 1 1 60%; overflow-wrap: break-word; }
+
+  /* «Подробнее» не спорит с содержимым карточки */
+  .rp-scroll .rp-table td[data-card="toggle"] > .rp-btn { --btn-h: 44px; background: var(--surface-subtle); border-color: transparent; font-size: 14px; }
+  .rp-completion { justify-content: center; }
+  .rp-completion__stats { min-width: 0; flex-basis: 100%; }
+
+  /* ---------- Модальные окна: панель снизу, кнопки всегда видны ---------- */
+  .rp-modal { place-items: end stretch; padding: 0; overflow: hidden; }
+  .rp-modal__dialog, .rp-modal__dialog.rp-modal__dialog--wide { max-width: none; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; }
+  .rp-modal__dialog > .rp-card__body { overflow-y: auto; min-height: 0; }
+  .rp-modal__dialog > .rp-card__head { flex-wrap: nowrap; }
+  .rp-modal__dialog > .rp-card__foot { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Планшет: шапка в одну строку ---------- */
+@media (min-width: 641px) and (max-width: 900px) {
+  .rp-nav__in { gap: var(--space-2); }
+  .rp-nav__link { padding-left: var(--space-2); padding-right: var(--space-2); }
+  .rp-nav__org-btn { max-width: 170px; }
+}
+
+@media (max-width: 640px) {
+  /* пункты списков выбора отделены друг от друга */
+  .rp-pick { max-height: 50vh; }
+  .rp-pick__item { flex-shrink: 0; padding: var(--space-3); border-bottom: 1px solid var(--border-soft); border-radius: 0; }
+}

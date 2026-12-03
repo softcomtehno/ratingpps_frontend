@@ -131,7 +131,7 @@ const NavBar = () => {
 
         <ul className="rp-nav__list">
           {barLinks.map((link) => (
-            <li key={link.to}>
+            <li key={link.to} className="rp-nav__bar-link">
               <Link to={link.to} className="rp-nav__link" aria-current={current(link.to)}>
                 {link.label}
               </Link>
@@ -217,6 +217,15 @@ const NavBar = () => {
         {/* Dropdown sits inside the bar row so it aligns with the bar's right edge */}
         {menuOpen && (
           <ul className="rp-nav__menu" id="rp-nav-menu">
+            {/* На телефоне ссылки из шапки живут в меню */}
+            {barLinks.map((link) => (
+              <li key={link.to} className="rp-nav__phone-only">
+                <Link to={link.to} className="rp-nav__item" aria-current={current(link.to)}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+            <li className="rp-nav__sep rp-nav__phone-only" role="separator" />
             {items.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} className="rp-nav__item" aria-current={current(item.to)}>
