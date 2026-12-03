@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Page, Loading, Alert, Empty, ConfirmButton } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
 import useUnitTerms from "../../hooks/useUnitTerms";
+import TableScroll from "../../components/TableScroll";
 
 export default function DirectorTeachersPage() {
     const terms = useUnitTerms();
@@ -79,7 +80,7 @@ export default function DirectorTeachersPage() {
                         <Empty>Сотрудники не найдены</Empty>
                     ) : (
                         <section className="rp-table-card">
-                            <div className="rp-table-wrap">
+                            <TableScroll>
                                 <table className="rp-table">
                                     <thead>
                                         <tr>
@@ -117,7 +118,7 @@ export default function DirectorTeachersPage() {
                                         })}
                                     </tbody>
                                 </table>
-                            </div>
+                            </TableScroll>
                         </section>
                     )}
                 </>

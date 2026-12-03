@@ -572,3 +572,26 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-dropdown--sheet .rp-dropdown__head .rp-icon-btn { width: 44px; height: 44px; }
 .rp-dropdown--sheet .rp-dropdown__option { min-height: 48px; font-size: 16px; }
 .rp-dropdown--sheet .rp-dropdown__search { height: 44px; font-size: 16px; }
+
+/* ---------- TableScroll (components/TableScroll.jsx) ---------- */
+.rp-scroll__bar { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); color: var(--ink-muted); font: 500 13px/18px var(--font-sans); }
+@media (min-width: 641px) {
+  .rp-scroll .rp-table-wrap { max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); overflow: auto; }
+  .rp-scroll .rp-table-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+  .rp-scroll .rp-table-wrap::-webkit-scrollbar-track { background: var(--surface-subtle); }
+  .rp-scroll .rp-table-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border: 3px solid var(--surface-subtle); border-radius: var(--radius-pill); }
+  @supports not selector(::-webkit-scrollbar) { .rp-scroll .rp-table-wrap { scrollbar-width: auto; scrollbar-color: var(--border-strong) var(--surface-subtle); } }
+  /* Длинные названия этапов переносятся */
+  .rp-scroll .rp-table th.rp-num { white-space: normal; min-width: 110px; max-width: 180px; vertical-align: bottom; }
+  /* Закреплённые левые колонки */
+  .rp-scroll .rp-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+  .rp-scroll--pin2 .rp-table tr > :first-child { width: 56px; min-width: 56px; max-width: 56px; }
+  .rp-scroll--pin2 .rp-table tr > :nth-child(2) { position: sticky; left: 56px; z-index: 1; background: var(--surface); }
+  .rp-scroll .rp-table thead tr > :first-child, .rp-scroll--pin2 .rp-table thead tr > :nth-child(2) { z-index: 3; background: var(--surface-subtle); }
+  .rp-scroll .rp-table thead th { z-index: 2; }
+  .rp-scroll .rp-table tbody tr:hover > * { background: var(--surface-subtle); }
+  .rp-scroll .rp-table tr.is-me > * { background: var(--navy-50); }
+  .rp-scroll.has-left.rp-scroll--pin1 .rp-table tr > :first-child,
+  .rp-scroll.has-left.rp-scroll--pin2 .rp-table tr > :nth-child(2) { box-shadow: 8px 0 8px -8px rgba(15, 23, 42, .35); }
+  .rp-scroll.has-right .rp-table-wrap { box-shadow: inset -12px 0 12px -12px rgba(15, 23, 42, .35); }
+}

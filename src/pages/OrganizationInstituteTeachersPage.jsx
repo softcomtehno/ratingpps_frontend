@@ -5,6 +5,7 @@ import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
 import { unitTerms } from "../utils/terms";
+import TableScroll from "../components/TableScroll";
 
 export default function OrganizationInstituteTeachersPage() {
   const { id, instituteId } = useParams();
@@ -103,7 +104,7 @@ export default function OrganizationInstituteTeachersPage() {
             <header className="rp-table-card__head">
               <h2 className="rp-table-card__title">Преподаватели {terms.unitGen}</h2>
             </header>
-            <div className="rp-table-wrap">
+            <TableScroll>
               <table className="rp-table">
                 <thead>
                   <tr>
@@ -141,7 +142,7 @@ export default function OrganizationInstituteTeachersPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </section>
         </>
       )}

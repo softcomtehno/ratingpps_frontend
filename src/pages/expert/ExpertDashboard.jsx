@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import api from '../../services/api';
 import { Page, Alert, Empty, Field } from "../../components/ui";
 import useUnitTerms from "../../hooks/useUnitTerms";
+import TableScroll from "../../components/TableScroll";
 
 export default function ExpertDashboard() {
     const terms = useUnitTerms();
@@ -145,7 +146,7 @@ export default function ExpertDashboard() {
                     {history.length === 0 ? (
                         <div className="rp-card__body"><Empty>Вы ещё не вносили правок</Empty></div>
                     ) : (
-                        <div className="rp-table-wrap">
+                        <TableScroll pin={1}>
                             <table className="rp-table">
                                 <thead>
                                     <tr>
@@ -176,7 +177,7 @@ export default function ExpertDashboard() {
                                     ))}
                                 </tbody>
                             </table>
-                        </div>
+                        </TableScroll>
                     )}
                 </section>
             </div>

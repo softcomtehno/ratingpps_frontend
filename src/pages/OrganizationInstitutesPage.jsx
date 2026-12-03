@@ -5,6 +5,7 @@ import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
 import { unitTerms } from "../utils/terms";
+import TableScroll from "../components/TableScroll";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 
@@ -85,7 +86,7 @@ export default function OrganizationInstitutesPage() {
                         </div>
                         {photoUrl && <img className="rp-page-head__logo" src={photoUrl} alt={org?.name ?? ""} />}
                     </header>
-                    <div className="rp-table-wrap">
+                    <TableScroll>
                         <table className="rp-table">
                             <thead>
                                 <tr>
@@ -119,7 +120,7 @@ export default function OrganizationInstitutesPage() {
                                 )}
                             </tbody>
                         </table>
-                    </div>
+                    </TableScroll>
                 </section>
             )}
         </Page>

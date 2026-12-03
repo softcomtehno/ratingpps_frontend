@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
 import { AdminPage, Alert, Loading, Empty, Modal, Field, Select, ConfirmButton } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
+import TableScroll from "../../../components/TableScroll";
 
 export default function AdminExperts() {
     const token = useAuthToken();
@@ -150,7 +151,7 @@ export default function AdminExperts() {
                         {allAdjustments.length === 0 ? (
                             <div className="rp-card__body"><Empty>Истории начислений пока нет</Empty></div>
                         ) : (
-                            <div className="rp-table-wrap">
+                            <TableScroll pin={1}>
                                 <table className="rp-table">
                                     <thead>
                                         <tr>
@@ -181,7 +182,7 @@ export default function AdminExperts() {
                                         ))}
                                     </tbody>
                                 </table>
-                            </div>
+                            </TableScroll>
                         )}
                     </section>
                 )
