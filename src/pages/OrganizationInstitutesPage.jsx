@@ -83,7 +83,7 @@ export default function OrganizationInstitutesPage() {
                         {photoUrl && <img className="rp-page-head__logo" src={photoUrl} alt={org?.name ?? ""} />}
                     </header>
                     <div className="rp-table-wrap">
-                        <table className="rp-table">
+                        <table className="rp-table rp-table--stack">
                             <thead>
                                 <tr>
                                     <th style={{ width: 56 }}>№</th>
@@ -98,17 +98,17 @@ export default function OrganizationInstitutesPage() {
                             <tbody>
                                 {institutes.map((inst, index) => (
                                     <tr key={inst.id}>
-                                        <td>{index + 1}</td>
-                                        <td>
+                                        <td data-label="№">{index + 1}</td>
+                                        <td className="rp-table__cell--name">
                                             <Link className="rp-person__name" to={`/organization/${orgId}/institutes/${inst.id}/teachers`}>
                                                 {inst.name}
                                             </Link>
                                         </td>
-                                        <td>{inst.reduction || "—"}</td>
-                                        <td className="rp-num">{inst.teacherTotal ?? 0}</td>
-                                        <td className="rp-num">{inst.expertPoints ?? 0}</td>
-                                        <td className="rp-num"><strong>{Number(inst.points ?? 0).toFixed(2)}</strong></td>
-                                        <td className="rp-num"><strong>{inst.teacherTotal > 0 ? (Number(inst.points ?? 0) / inst.teacherTotal).toFixed(2) : "0.00"}</strong></td>
+                                        <td data-label="Сокращение">{inst.reduction || "—"}</td>
+                                        <td className="rp-num" data-label="Кол-во ППС">{inst.teacherTotal ?? 0}</td>
+                                        <td className="rp-num" data-label="Баллы экспертов">{inst.expertPoints ?? 0}</td>
+                                        <td className="rp-num" data-label="Сумма баллов"><strong>{Number(inst.points ?? 0).toFixed(2)}</strong></td>
+                                        <td className="rp-num" data-label="Средний балл"><strong>{inst.teacherTotal > 0 ? (Number(inst.points ?? 0) / inst.teacherTotal).toFixed(2) : "0.00"}</strong></td>
                                     </tr>
                                 ))}
                                 {institutes.length === 0 && (

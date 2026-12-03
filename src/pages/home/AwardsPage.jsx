@@ -18,8 +18,11 @@ function AwardsPage() {
   // accordion open state: { [titleId]: true/false }
   const [openTitles, setOpenTitles] = useState({});
 
-  const [submitStatus, setSubmitStatus] = useState(null); // null | 'sending' | 'success' | 'error'
-  const [submitMsg, setSubmitMsg] = useState("");
+  // { [subtitleId]: { status: 'sending' | 'success' | 'error', message } }
+  const [sendState, setSendState] = useState({});
+
+  // false, когда преподаватель не работает в выбранной организации
+  const [isWorkplace, setIsWorkplace] = useState(true);
 
   // Fetch all stages from API
   useEffect(() => {
@@ -32,6 +35,7 @@ function AwardsPage() {
         if (!mounted) return;
         const data = res.data;
         setStages(data.stages || []);
+        setIsWorkplace(data.isWorkplace !== false);
       } catch (e) {
         if (!mounted) return;
         setError("Ошибка загрузки данных. Попробуйте обновить страницу.");
@@ -58,61 +62,36 @@ function AwardsPage() {
   useEffect(() => {
     setLinkValues({});
     setOpenTitles({});
-    setSubmitStatus(null);
-    setSubmitMsg("");
+    setSendState({});
   }, [currentStageId]);
 
   const handleLinkChange = useCallback((subtitleId, value) => {
     setLinkValues((prev) => ({ ...prev, [subtitleId]: value }));
+    setSendState((prev) => ({ ...prev, [subtitleId]: undefined }));
   }, []);
 
   const toggleTitle = useCallback((titleId) => {
     setOpenTitles((prev) => ({ ...prev, [titleId]: !prev[titleId] }));
   }, []);
 
-  // Submit filled links
-  const handleSubmit = async () => {
-    if (!currentStage) return;
+  // Каждая ссылка отправляется своей кнопкой
+  const handleSubmit = async (event, subtitleId) => {
+    event.preventDefault();
+    const link = (linkValues[subtitleId] || "").trim();
+    if (!link || sendState[subtitleId]?.status === "sending") return;
 
-    // Gather all filled subtitle links
-    const entries = [];
-    currentStage.titles.forEach((title) => {
-      title.subtitles.forEach((sub) => {
-        const link = (linkValues[sub.subtitleId] || "").trim();
-        if (link) {
-          entries.push({ subtitleId: sub.subtitleId, link });
-        }
-      });
-    });
+    const report = (status, message) =>
+      setSendState((prev) => ({ ...prev, [subtitleId]: { status, message } }));
 
-    if (entries.length === 0) {
-      setSubmitStatus("error");
-      setSubmitMsg("Заполните хотя бы одну ссылку перед отправкой.");
-      return;
-    }
-
-    setSubmitStatus("sending");
-    setSubmitMsg("");
-
+    report("sending");
     try {
-      // Send each entry to the API
-      const results = await Promise.all(
-        entries.map((entry) =>
-          api.post("/api/teacher/answer", entry)
-        )
-      );
+      const res = await api.post("/api/teacher/answer", { subtitleId, link });
       // Бэкенд отвечает false, если запись не сохранилась.
-      if (results.some((res) => res.data === false)) {
-        throw new Error("save failed");
-      }
-      setSubmitStatus("success");
-      setSubmitMsg("Данные успешно отправлены!");
+      if (res.data === false) throw new Error("save failed");
+      setLinkValues((prev) => ({ ...prev, [subtitleId]: "" }));
+      report("success", "Отправлено");
     } catch (e) {
-      setSubmitStatus("error");
-      setSubmitMsg(
-        e.response?.data?.message ||
-        "Ошибка при отправке данных. Попробуйте ещё раз."
-      );
+      report("error", e.response?.data?.message || "Ошибка при отправке. Попробуйте ещё раз.");
     }
   };
 
@@ -128,6 +107,11 @@ function AwardsPage() {
         <Loading>Загрузка данных…</Loading>
       ) : error ? (
         <Alert kind="error">{error}</Alert>
+      ) : !isWorkplace ? (
+        <Alert kind="info">
+          Вы не работаете в этой организации, поэтому награды здесь недоступны.
+          Выберите своё место работы в шапке или добавьте его в личных данных.
+        </Alert>
       ) : !currentStage ? (
         <Alert kind="error">Этап не найден.</Alert>
       ) : (
@@ -151,18 +135,44 @@ function AwardsPage() {
 
                   {open && (
                     <div className="rp-card__body rp-stack">
-                      {title.subtitles.map((sub) => (
-                        <Field key={sub.subtitleId} label={sub.subtitleName} id={`sub-${sub.subtitleId}`}>
-                          <input
-                            id={`sub-${sub.subtitleId}`}
-                            className="rp-input"
-                            type="text"
-                            placeholder="Вставьте ссылку"
-                            value={linkValues[sub.subtitleId] || ""}
-                            onChange={(e) => handleLinkChange(sub.subtitleId, e.target.value)}
-                          />
-                        </Field>
-                      ))}
+                      {title.subtitles.map((sub) => {
+                        const state = sendState[sub.subtitleId];
+                        const sending = state?.status === "sending";
+                        const value = linkValues[sub.subtitleId] || "";
+                        return (
+                          <form key={sub.subtitleId} onSubmit={(e) => handleSubmit(e, sub.subtitleId)}>
+                            <Field label={sub.subtitleName} id={`sub-${sub.subtitleId}`}>
+                              <div className="rp-inline-form">
+                                <input
+                                  id={`sub-${sub.subtitleId}`}
+                                  className="rp-input"
+                                  type="text"
+                                  placeholder="Вставьте ссылку"
+                                  value={value}
+                                  readOnly={sending}
+                                  onChange={(e) => handleLinkChange(sub.subtitleId, e.target.value)}
+                                />
+                                <button
+                                  className="rp-btn rp-btn--primary"
+                                  type="submit"
+                                  disabled={sending || !value.trim()}
+                                  aria-busy={sending}
+                                >
+                                  {sending ? "Отправка…" : "Отправить"}
+                                </button>
+                              </div>
+                              {(state?.status === "success" || state?.status === "error") && (
+                                <span
+                                  className={`rp-hint rp-hint--${state.status === "success" ? "ok" : "err"}`}
+                                  role={state.status === "error" ? "alert" : "status"}
+                                >
+                                  {state.message}
+                                </span>
+                              )}
+                            </Field>
+                          </form>
+                        );
+                      })}
                     </div>
                   )}
                 </section>
@@ -170,20 +180,8 @@ function AwardsPage() {
             })}
           </div>
 
-          {submitStatus === "success" && <Alert kind="success">{submitMsg}</Alert>}
-          {submitStatus === "error" && <Alert kind="error">{submitMsg}</Alert>}
-
           <div className="rp-actions-row">
             <button className="rp-btn rp-btn--outline" onClick={handleBack} type="button">Назад</button>
-            <button
-              className="rp-btn rp-btn--primary"
-              onClick={handleSubmit}
-              disabled={submitStatus === "sending"}
-              aria-busy={submitStatus === "sending"}
-              type="button"
-            >
-              {submitStatus === "sending" ? "Отправка…" : "Отправить"}
-            </button>
           </div>
         </>
       )}

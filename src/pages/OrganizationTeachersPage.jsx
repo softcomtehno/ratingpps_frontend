@@ -228,7 +228,7 @@ const OrganizationTeachersPage = () => {
               </header>
 
               <div className="rp-table-wrap">
-                <table className="rp-table">
+                <table className="rp-table rp-table--stack">
                   <thead>
                     <tr>
                       <th style={{ width: 56 }}>№</th>
@@ -254,8 +254,8 @@ const OrganizationTeachersPage = () => {
                       const name = teacher?.name ?? "Без имени";
                       return (
                         <tr key={teacher?.id ?? teacher?.teacherId ?? `${teacher?.name}-${idx}`}>
-                          <td><span className={placeClass(idx)}>{idx + 1}</span></td>
-                          <td>
+                          <td data-label="Место"><span className={placeClass(idx)}>{idx + 1}</span></td>
+                          <td className="rp-table__cell--name">
                             <div className="rp-person" title={name}>
                               <span className="rp-avatar" aria-hidden="true">{initials(teacher?.name)}</span>
                               {teacher?.id ? (
@@ -274,15 +274,15 @@ const OrganizationTeachersPage = () => {
                           {stageData.map((stage) => {
                             const award = teacher?.awards?.find((a) => a.stageId === stage.stageId);
                             return (
-                              <td key={String(stage.stageId)} className="rp-num">
+                              <td key={String(stage.stageId)} className="rp-num" data-label={stage.stageTitle}>
                                 {points(award?.teacherPoint)}
                               </td>
                             );
                           })}
 
-                          <td className="rp-num">{points(teacher?.expertPoints)}</td>
+                          <td className="rp-num" data-label="Эксперты">{points(teacher?.expertPoints)}</td>
 
-                          <td>
+                          <td data-label="Итого">
                             <div className="rp-score">
                               <span className="rp-score__bar"><i style={{ width: `${pct}%` }} /></span>
                               <span className="rp-score__val">{teacher?.total ?? 0}</span>

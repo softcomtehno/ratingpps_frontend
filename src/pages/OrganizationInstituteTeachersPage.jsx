@@ -92,7 +92,7 @@ export default function OrganizationInstituteTeachersPage() {
               <h2 className="rp-table-card__title">Преподаватели института</h2>
             </header>
             <div className="rp-table-wrap">
-              <table className="rp-table">
+              <table className="rp-table rp-table--stack">
                 <thead>
                   <tr>
                     <th style={{ width: 56 }}>№</th>
@@ -107,16 +107,16 @@ export default function OrganizationInstituteTeachersPage() {
                     const hasPoints = points > 0;
                     return (
                       <tr key={teacher.teacherId ?? idx}>
-                        <td>{idx + 1}</td>
-                        <td>
+                        <td data-label="№">{idx + 1}</td>
+                        <td className="rp-table__cell--name">
                           {teacher.teacherId ? (
                             <Link className="rp-person__name" to={`/user/${teacher.teacherId}?orgId=${orgId}`}>{teacher.fullName}</Link>
                           ) : (
                             teacher.fullName
                           )}
                         </td>
-                        <td className="rp-num"><strong>{points.toFixed(2)}</strong></td>
-                        <td>
+                        <td className="rp-num" data-label="Баллы"><strong>{points.toFixed(2)}</strong></td>
+                        <td data-label="Статус">
                           <span className={`rp-badge ${hasPoints ? "rp-badge--active" : "rp-badge--inactive"}`}>
                             {hasPoints ? "Есть заполнение" : "Нет заполнения"}
                           </span>

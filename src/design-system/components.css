@@ -317,6 +317,31 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-table tr.is-me td { background: var(--navy-50); }
 @media (max-width: 640px) { .rp-score__bar { display: none; } }
 
+/* Stacked card layout on narrow screens for tables tagged .rp-table--stack:
+   avoids horizontal scrolling and cells cut off at the viewport edge. */
+@media (max-width: 640px) {
+  .rp-table--stack { min-width: 0; }
+  .rp-table--stack thead { display: none; }
+  .rp-table--stack, .rp-table--stack tbody, .rp-table--stack tr, .rp-table--stack td { display: block; width: 100%; }
+  .rp-table--stack tbody tr {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .rp-table--stack td { border-bottom: 0; padding: 4px 0; }
+  .rp-table--stack td.rp-num { text-align: left; }
+  .rp-table--stack td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink-muted);
+    font: 600 11px/16px var(--font-sans);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 2px;
+  }
+  .rp-table--stack td.rp-table__cell--name { padding-top: 0; padding-bottom: var(--space-2); }
+  .rp-table--stack .rp-score { justify-content: flex-start; }
+}
+
 /* ---------- NavBar (.nav) ---------- */
 /* Floating rounded bar: sits inside the page gutter instead of a flat full-width strip */
 .rp-nav { position: relative; padding: var(--space-3) var(--space-4) 0; }
@@ -478,7 +503,7 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-award { flex-direction: column; align-items: stretch; gap: var(--space-3); }
 .rp-award.is-frozen { background: var(--warning-bg); border-color: var(--warning); }
 .rp-award.is-frozen:hover { background: var(--warning-bg); border-color: var(--warning); }
-.rp-award__top { display: flex; align-items: center; gap: var(--space-3); }
+.rp-award__top { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .rp-award__bottom { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding-left: 52px; }
 .rp-award__input { flex: 1; min-width: 200px; }
 .rp-award__link { color: var(--link); font: 600 14px/20px var(--font-sans); text-decoration: none; }
@@ -486,6 +511,9 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-award__note { color: var(--warning-ink); font: 500 13px/18px var(--font-sans); }
 .rp-award__error { color: var(--danger-strong); font: 500 13px/18px var(--font-sans); }
 @media (max-width: 496px) { .rp-award__bottom { padding-left: 0; } }
+@media (max-width: 420px) {
+  .rp-award__top .rp-list-card__aside { width: 100%; justify-content: flex-start; padding-left: 52px; }
+}
 
 /* Misc shared bits used by migrated pages */
 .rp-muted-text { margin: 0; color: var(--ink-secondary); font: 400 15px/22px var(--font-sans); }

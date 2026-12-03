@@ -122,7 +122,7 @@ export default function OrganizationAwardTeachersPage() {
             <span className="rp-table-card__meta">{rows.length} человек</span>
           </header>
           <div className="rp-table-wrap">
-            <table className="rp-table">
+            <table className="rp-table rp-table--stack">
               <thead>
                 <tr>
                   <th style={{ width: 56 }}>№</th>
@@ -134,12 +134,12 @@ export default function OrganizationAwardTeachersPage() {
               <tbody>
                 {rows.map((row, idx) => (
                   <tr key={`${row.teacherId}-${idx}`}>
-                    <td>{idx + 1}</td>
-                    <td>
+                    <td data-label="№">{idx + 1}</td>
+                    <td className="rp-table__cell--name">
                       <Link className="rp-person__name" to={`/user/${row.teacherId}?orgId=${orgId}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`}>{row.name}</Link>
                     </td>
-                    <td>{row.institute}</td>
-                    <td className="rp-num"><strong>{Number(row.point ?? 0).toFixed(2)}</strong></td>
+                    <td data-label="Институт">{row.institute}</td>
+                    <td className="rp-num" data-label="Баллы по награде"><strong>{Number(row.point ?? 0).toFixed(2)}</strong></td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
