@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import NavBar from '../../components/NavBar';
+import useOrganizationLists from '../../hooks/useOrganizationLists';
+import { unitTerms } from '../../utils/terms';
+import Select from "../../components/Select";
 
 export default function TeacherStep2() {
   const navigate = useNavigate();
 
   // Справочники
-  const [positions, setPositions] = useState([]);
   const [organizations, setOrganizations] = useState([]);
   const [institutes, setInstitutes] = useState({}); // { orgId: [inst] }
 
@@ -15,11 +17,12 @@ export default function TeacherStep2() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [middleName, setMiddleName] = useState('');
-  const [positionId, setPositionId] = useState('');
-  // workplaces - каждый элемент: { organizationId, instituteId, regular }
+  // workplaces - каждый элемент: { organizationId, instituteId, positionId, regular }
   const [workplaces, setWorkplaces] = useState([
-    { organizationId: '', instituteId: '', regular: true }
+    { organizationId: '', instituteId: '', positionId: '', regular: true }
   ]);
+  const positions = useOrganizationLists('positions', workplaces.map(w => w.organizationId));
+  const typeOf = (organizationId) => organizations.find(o => String(o.id) === String(organizationId))?.type;
   const [submitLoading, setSubmitLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -27,10 +30,9 @@ export default function TeacherStep2() {
   useEffect(() => {
     let mounted = true;
 
-    Promise.all([
-      api.get('/api/positions').then(r => mounted && setPositions(r.data)),
-      api.get('/api/organizations').then(r => mounted && setOrganizations(r.data))
-    ]).then(() => loadInstitutes(workplaces));
+    api.get('/api/organizations')
+      .then(r => mounted && setOrganizations(r.data))
+      .then(() => loadInstitutes(workplaces));
 
     return () => { mounted = false };
     // eslint-disable-next-line
@@ -58,7 +60,7 @@ export default function TeacherStep2() {
   const addWorkplace = () => {
     setWorkplaces([
       ...workplaces,
-      { organizationId: '', instituteId: '', regular: true }
+      { organizationId: '', instituteId: '', positionId: '', regular: true }
     ]);
   };
 
@@ -73,6 +75,7 @@ export default function TeacherStep2() {
 
     if (field === 'organizationId') {
       w[idx].instituteId = '';
+      w[idx].positionId = '';
       loadInstitutes(w);
     }
     setWorkplaces(w);
@@ -89,12 +92,16 @@ export default function TeacherStep2() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    if (!firstName.trim() || !lastName.trim() || !positionId) {
-      setError('Проверьте, что все обязательные поля (Имя, Фамилия, Должность) заполнены.');
+    if (!firstName.trim() || !lastName.trim()) {
+      setError('Проверьте, что все обязательные поля (Имя, Фамилия) заполнены.');
       return;
     }
     if (!isValidWorkplaces()) {
-      setError('Проверьте, что для каждого места работы выбраны организация, институт и тип занятости.');
+      setError('Проверьте, что для каждого места работы выбраны организация, подразделение и тип занятости.');
+      return;
+    }
+    if (workplaces.some(w => !w.positionId && positions[w.organizationId]?.length > 0)) {
+      setError('Укажите должность для каждого места работы.');
       return;
     }
     setSubmitLoading(true);
@@ -103,11 +110,11 @@ export default function TeacherStep2() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         middleName: middleName.trim(),
-        positionId: Number(positionId),
         workplaces: workplaces.map(w => ({
           organizationId: Number(w.organizationId),
           instituteId: Number(w.instituteId),
-          regular: Boolean(w.regular)
+          regular: Boolean(w.regular),
+          positionId: Number(w.positionId) || null
         }))
       });
       navigate('/private_office');
@@ -122,11 +129,9 @@ export default function TeacherStep2() {
   };
 
   const select = (id, value, onChange, children, extra = {}) => (
-    <div className="rp-control rp-control--select">
-      <select id={id} className="rp-input rp-select" value={value} onChange={onChange} {...extra}>
-        {children}
-      </select>
-    </div>
+    <Select id={id} value={value} onChange={onChange} {...extra}>
+      {children}
+    </Select>
   );
 
   return (
@@ -157,17 +162,6 @@ export default function TeacherStep2() {
                 <label className="rp-label" htmlFor="s2-middle">Отчество</label>
                 <input id="s2-middle" type="text" className="rp-input" value={middleName} onChange={e => setMiddleName(e.target.value)} placeholder="Иванович" />
               </div>
-              <div className="rp-form-group">
-                <label className="rp-label" htmlFor="s2-position">Должность<span className="rp-required">*</span></label>
-                {select('s2-position', positionId, e => setPositionId(e.target.value), (
-                  <>
-                    <option value="">Выберите должность</option>
-                    {positions.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}{p.reduction ? ` (${p.reduction})` : ''}</option>
-                    ))}
-                  </>
-                ), { required: true })}
-              </div>
             </div>
 
             <div className="rp-section-label">Места работы</div>
@@ -192,13 +186,22 @@ export default function TeacherStep2() {
                       ), { required: true })}
                     </div>
                     <div className="rp-form-group">
-                      <label className="rp-label" htmlFor={`s2-inst-${idx}`}>Институт<span className="rp-required">*</span></label>
+                      <label className="rp-label" htmlFor={`s2-inst-${idx}`}>{unitTerms(typeOf(wp.organizationId)).Unit}<span className="rp-required">*</span></label>
                       {select(`s2-inst-${idx}`, wp.instituteId, e => changeWP(idx, 'instituteId', e.target.value), (
                         <>
-                          <option value="">Выберите институт</option>
+                          <option value="">{unitTerms(typeOf(wp.organizationId)).chooseUnit}</option>
                           {(institutes[wp.organizationId] || []).map(ins => (<option key={ins.id} value={ins.id}>{ins.name}</option>))}
                         </>
                       ), { required: true, disabled: !wp.organizationId })}
+                    </div>
+                    <div className="rp-form-group rp-form-group--full">
+                      <label className="rp-label" htmlFor={`s2-position-${idx}`}>Должность<span className="rp-required">*</span></label>
+                      {select(`s2-position-${idx}`, wp.positionId, e => changeWP(idx, 'positionId', e.target.value), (
+                        <>
+                          <option value="">Выберите должность</option>
+                          {(positions[wp.organizationId] || []).map(p => (<option key={p.id} value={p.id}>{p.name}{p.reduction ? ` (${p.reduction})` : ''}</option>))}
+                        </>
+                      ), { disabled: !wp.organizationId })}
                     </div>
                   </div>
                   <label className="rp-checkbox">

@@ -1,20 +1,22 @@
 import { useNavigate, useLocation } from "react-router-dom";
+import useUnitTerms from "../hooks/useUnitTerms";
 
-const TABS = [
-    { to: "/director/institute", label: "Мой институт" },
+const tabs = (terms) => [
+    { to: "/director/institute", label: terms.myUnit },
     { to: "/director/teachers", label: "Сотрудники" },
-    { to: "/director/answers", label: "Вопросы института" },
-    { to: "/director/institute-awards", label: "Награды института" },
+    { to: "/director/answers", label: `Вопросы ${terms.unitGen}` },
+    { to: "/director/institute-awards", label: `Награды ${terms.unitGen}` },
 ];
 
 const DirectorStageNav = () => {
+    const terms = useUnitTerms();
     const navigate = useNavigate();
     const { pathname } = useLocation();
 
     return (
-        <nav className="rp-stagenav" aria-label="Разделы кабинета директора">
+        <nav className="rp-stagenav" aria-label={`Разделы: ${terms.headCabinet}`}>
             <div className="rp-stagenav__group">
-                {TABS.map((tab) => (
+                {tabs(terms).map((tab) => (
                     <button
                         key={tab.to}
                         type="button"

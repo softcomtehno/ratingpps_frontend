@@ -3,8 +3,11 @@ import api from '../../services/api';
 import { Link } from "react-router-dom";
 import { Page, Loading, Alert, Empty, ConfirmButton } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
+import useUnitTerms from "../../hooks/useUnitTerms";
+import TableScroll from "../../components/TableScroll";
 
 export default function DirectorTeachersPage() {
+    const terms = useUnitTerms();
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -52,7 +55,7 @@ export default function DirectorTeachersPage() {
         .sort((a, b) => (b.totalScore ?? b.score ?? 0) - (a.totalScore ?? a.score ?? 0));
 
     return (
-        <Page eyebrow="Кабинет директора" title="Сотрудники">
+        <Page eyebrow={terms.headCabinet} title="Сотрудники">
             <DirectorStageNav />
 
             {loading && <Loading>Загрузка сотрудников…</Loading>}
@@ -77,7 +80,7 @@ export default function DirectorTeachersPage() {
                         <Empty>Сотрудники не найдены</Empty>
                     ) : (
                         <section className="rp-table-card">
-                            <div className="rp-table-wrap">
+                            <TableScroll>
                                 <table className="rp-table">
                                     <thead>
                                         <tr>
@@ -94,8 +97,8 @@ export default function DirectorTeachersPage() {
                                             const fullName = [t.lastName, t.firstName, t.middleName].filter(Boolean).join(" ") || t.name || "—";
                                             return (
                                                 <tr key={tid}>
-                                                    <td>{idx + 1}</td>
-                                                    <td>
+                                                    <td data-card="place">{idx + 1}</td>
+                                                    <td data-card="title">
                                                         <div className="rp-person">
                                                             <span className="rp-avatar">{(t.lastName ?? t.name ?? "?")[0].toUpperCase()}</span>
                                                             <div>
@@ -106,8 +109,8 @@ export default function DirectorTeachersPage() {
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="rp-num"><strong>{score}</strong></td>
-                                                    <td className="rp-num">
+                                                    <td className="rp-num" data-card="total" data-label="Баллы"><strong>{score}</strong></td>
+                                                    <td className="rp-num" data-card="actions">
                                                         <ConfirmButton label="Уволить" busy={dismissingId === tid} onConfirm={() => handleDismiss(tid)} title="Уволить сотрудника" />
                                                     </td>
                                                 </tr>
@@ -115,7 +118,7 @@ export default function DirectorTeachersPage() {
                                         })}
                                     </tbody>
                                 </table>
-                            </div>
+                            </TableScroll>
                         </section>
                     )}
                 </>

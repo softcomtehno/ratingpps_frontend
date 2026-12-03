@@ -4,6 +4,8 @@ import { Page, Loading, Alert } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
+import { unitTerms } from "../utils/terms";
+import TableScroll from "../components/TableScroll";
 
 export default function OrganizationInstituteTeachersPage() {
   const { id, instituteId } = useParams();
@@ -15,6 +17,15 @@ export default function OrganizationInstituteTeachersPage() {
   const selectedYearName = selectedYear?.name ?? selectedYear?.yearName ?? "Не выбран";
 
   const [data, setData] = useState(null);
+  const [orgType, setOrgType] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.get(`/api/organizations/${orgId}`)
+      .then((res) => { if (!cancelled) setOrgType(res.data?.type); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [orgId]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -30,7 +41,7 @@ export default function OrganizationInstituteTeachersPage() {
         const res = await api.get(`/api/rating/organization/${orgId}/institutes/${instId}/teachers`, { params });
         if (!cancelled) setData(res.data);
       } catch (e) {
-        if (!cancelled) setError("Ошибка загрузки преподавателей института");
+        if (!cancelled) setError("Ошибка загрузки преподавателей");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -50,13 +61,15 @@ export default function OrganizationInstituteTeachersPage() {
     background: `conic-gradient(var(--green-600) 0 ${completionPct}%, var(--neutral-bg) ${completionPct}% 100%)`,
   };
 
-  const title = `${data?.institute?.name ?? `Институт #${instId}`}${data?.institute?.reduction ? ` (${data.institute.reduction})` : ""}`;
+  const title = `${data?.institute?.name ?? `№ ${instId}`}${data?.institute?.reduction ? ` (${data.institute.reduction})` : ""}`;
+
+  const terms = unitTerms(orgType);
 
   return (
     <Page
       eyebrow={`Данные за учебный год: ${selectedYearName}`}
       title={title}
-      actions={<Link to={`/organization/${orgId}/institutes`} className="rp-btn rp-btn--outline rp-btn--sm">← К рейтингу институтов</Link>}
+      actions={<Link to={`/organization/${orgId}/institutes`} className="rp-btn rp-btn--outline rp-btn--sm">← К рейтингу {terms.unitsGen}</Link>}
     >
       <YearSelector years={years} selectedYear={selectedYear} onChange={setSelectedYear} loading={yearsLoading} />
 
@@ -89,10 +102,10 @@ export default function OrganizationInstituteTeachersPage() {
 
           <section className="rp-table-card">
             <header className="rp-table-card__head">
-              <h2 className="rp-table-card__title">Преподаватели института</h2>
+              <h2 className="rp-table-card__title">Преподаватели {terms.unitGen}</h2>
             </header>
-            <div className="rp-table-wrap">
-              <table className="rp-table rp-table--stack">
+            <TableScroll>
+              <table className="rp-table">
                 <thead>
                   <tr>
                     <th style={{ width: 56 }}>№</th>
@@ -107,15 +120,15 @@ export default function OrganizationInstituteTeachersPage() {
                     const hasPoints = points > 0;
                     return (
                       <tr key={teacher.teacherId ?? idx}>
-                        <td data-label="№">{idx + 1}</td>
-                        <td className="rp-table__cell--name">
+                        <td data-card="place">{idx + 1}</td>
+                        <td data-card="title">
                           {teacher.teacherId ? (
                             <Link className="rp-person__name" to={`/user/${teacher.teacherId}?orgId=${orgId}`}>{teacher.fullName}</Link>
                           ) : (
                             teacher.fullName
                           )}
                         </td>
-                        <td className="rp-num" data-label="Баллы"><strong>{points.toFixed(2)}</strong></td>
+                        <td className="rp-num" data-card="total" data-label="Баллы"><strong>{points.toFixed(2)}</strong></td>
                         <td data-label="Статус">
                           <span className={`rp-badge ${hasPoints ? "rp-badge--active" : "rp-badge--inactive"}`}>
                             {hasPoints ? "Есть заполнение" : "Нет заполнения"}
@@ -125,11 +138,11 @@ export default function OrganizationInstituteTeachersPage() {
                     );
                   })}
                   {teachers.length === 0 && (
-                    <tr><td colSpan="4" className="rp-muted-text">Для этого института пока нет преподавателей</td></tr>
+                    <tr><td colSpan="4" data-card="wide" className="rp-muted-text">Преподавателей пока нет</td></tr>
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </section>
         </>
       )}

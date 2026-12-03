@@ -20,7 +20,7 @@ function Authorization() {
       .get("/api/me")
       .then((res) => {
         const t = res.data;
-        if (!t.firstName || !t.position) navigate("/teacher/step2");
+        if (!t.firstName || !t.teacherOrganizations?.length) navigate("/teacher/step2");
         else navigate("/private_office");
       })
       .catch(() => navigate("/"));

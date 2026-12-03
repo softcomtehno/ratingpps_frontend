@@ -24,8 +24,7 @@ export default function OAuthSuccess() {
 
         const t = res.data;
         //alert(JSON.stringify(t, null, 2));
-        //setMsg(`Профиль: ${t.firstName || "?"} ${t.lastName || "?"} | position: ${t.position?.name || "нет"}`);
-        if (!t.firstName || !t.position) {
+        if (!t.firstName || !t.teacherOrganizations?.length) {
           //setMsg("→ Переход к заполнению профиля...");
           setTimeout(() => navigate("/teacher/step2"), 150);
         }

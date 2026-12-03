@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import api from '../../services/api';
 import { Page, Alert, Empty, Field } from "../../components/ui";
+import useUnitTerms from "../../hooks/useUnitTerms";
+import TableScroll from "../../components/TableScroll";
 
 export default function ExpertDashboard() {
+    const terms = useUnitTerms();
     const [expertInfo, setExpertInfo] = useState(null);
     const [history, setHistory] = useState([]);
 
@@ -78,7 +81,7 @@ export default function ExpertDashboard() {
                             <Field label="Объект начисления">
                                 <div className="rp-btn-group">
                                     <button type="button" className="rp-btn rp-btn--outline" aria-pressed={targetType === "teacher"} onClick={() => pickType("teacher")}>Преподаватель</button>
-                                    <button type="button" className="rp-btn rp-btn--outline" aria-pressed={targetType === "institute"} onClick={() => pickType("institute")}>Институт</button>
+                                    <button type="button" className="rp-btn rp-btn--outline" aria-pressed={targetType === "institute"} onClick={() => pickType("institute")}>{terms.Unit}</button>
                                 </div>
                             </Field>
 
@@ -94,7 +97,7 @@ export default function ExpertDashboard() {
                                             id="exp-search"
                                             className="rp-input"
                                             type="search"
-                                            placeholder={`Имя ${targetType === "teacher" ? "преподавателя" : "института"}…`}
+                                            placeholder={`Имя ${targetType === "teacher" ? "преподавателя" : terms.unitGen}…`}
                                             value={search}
                                             onChange={(e) => setSearch(e.target.value)}
                                             autoComplete="off"
@@ -143,7 +146,7 @@ export default function ExpertDashboard() {
                     {history.length === 0 ? (
                         <div className="rp-card__body"><Empty>Вы ещё не вносили правок</Empty></div>
                     ) : (
-                        <div className="rp-table-wrap">
+                        <TableScroll pin={1}>
                             <table className="rp-table">
                                 <thead>
                                     <tr>
@@ -157,15 +160,15 @@ export default function ExpertDashboard() {
                                 <tbody>
                                     {history.map((row) => (
                                         <tr key={row.id}>
-                                            <td><strong>{row.targetName}</strong></td>
-                                            <td className="rp-num">
+                                            <td data-card="title"><strong>{row.targetName}</strong></td>
+                                            <td className="rp-num" data-card="total">
                                                 <span className={`rp-badge ${row.points > 0 ? "rp-badge--active" : "rp-badge--danger"}`}>
                                                     {row.points > 0 ? `+${row.points}` : row.points}
                                                 </span>
                                             </td>
-                                            <td>{row.reason}</td>
-                                            <td className="rp-muted-text">{row.createdAt.split(" ")[0]}</td>
-                                            <td>
+                                            <td data-card="wide" data-label="Причина">{row.reason}</td>
+                                            <td className="rp-muted-text" data-label="Дата">{row.createdAt.split(" ")[0]}</td>
+                                            <td data-label="Статус">
                                                 <span className={`rp-badge ${row.isActive ? "rp-badge--active" : "rp-badge--inactive"}`}>
                                                     {row.isActive ? "Активен" : "Заморожен"}
                                                 </span>
@@ -174,7 +177,7 @@ export default function ExpertDashboard() {
                                     ))}
                                 </tbody>
                             </table>
-                        </div>
+                        </TableScroll>
                     )}
                 </section>
             </div>

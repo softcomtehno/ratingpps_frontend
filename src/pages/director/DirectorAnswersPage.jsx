@@ -2,8 +2,10 @@ import { useEffect, useState, useCallback } from "react";
 import api from '../../services/api';
 import { Page, Loading, Alert, Empty, Accordion } from "../../components/ui";
 import DirectorStageNav from "../../components/DirectorStageNav";
+import useUnitTerms from "../../hooks/useUnitTerms";
 
 export default function DirectorAnswersPage() {
+    const terms = useUnitTerms();
     const [questions, setQuestions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -77,7 +79,7 @@ export default function DirectorAnswersPage() {
     }, {});
 
     return (
-        <Page eyebrow="Кабинет директора" title="Вопросы института">
+        <Page eyebrow={terms.headCabinet} title={`Вопросы ${terms.unitGen}`}>
             <DirectorStageNav />
 
             <p className="rp-muted-text">

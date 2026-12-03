@@ -2,8 +2,10 @@ import { useEffect, useState, useCallback } from "react";
 import api from '../../../services/api';
 import { AdminPage, Alert, Loading, Empty, Modal, Field, Select, ConfirmButton } from "../../../components/ui";
 import useAuthToken from "../../../hooks/useAuthToken";
+import useUnitTerms from "../../../hooks/useUnitTerms";
 
 export default function AdminDirectors() {
+    const terms = useUnitTerms();
     const token = useAuthToken();
 
     // Directors list from /api/director
@@ -59,7 +61,7 @@ export default function AdminDirectors() {
         const label =
             director.instituteName ??
             director.institute?.name ??
-            `Институт ${key}`;
+            `№ ${key}`;
         if (!acc[key]) acc[key] = { id: key, name: label, directors: [] };
         acc[key].directors.push(director);
         return acc;
@@ -86,7 +88,7 @@ export default function AdminDirectors() {
 
     const handleAddDirector = async () => {
         if (!selectedInstituteId) {
-            setAddError("Выберите институт");
+            setAddError(terms.chooseUnit);
             return;
         }
         if (!selectedTeacherId) {
@@ -106,11 +108,11 @@ export default function AdminDirectors() {
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             if (res.data === true || res.status === 200 || res.status === 201) {
-                setAddSuccess("Директор успешно добавлен!");
+                setAddSuccess(terms.headAdded);
                 fetchDirectors();
                 setTimeout(() => closeModal(), 1200);
             } else {
-                setAddError("Не удалось добавить директора");
+                setAddError("Не удалось выполнить назначение");
             }
         } catch (err) {
             setAddError(err.response?.data?.message ?? "Ошибка при добавлении");
@@ -131,7 +133,7 @@ export default function AdminDirectors() {
                     prev.filter((d) => (d.directorId ?? d.id) !== directorId)
                 );
             } else {
-                setDeleteError("Не удалось удалить директора");
+                setDeleteError("Не удалось снять с должности руководителя");
             }
         } catch (err) {
             setDeleteError(err.response?.data?.message ?? "Ошибка при удалении");
@@ -142,16 +144,16 @@ export default function AdminDirectors() {
 
     return (
         <AdminPage
-            title="Директора институтов"
-            eyebrow="Управление директорами по каждому институту"
-            actions={<button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={() => openAddModal()}>+ Назначить директора</button>}
+            title={terms.headsOfUnits}
+            eyebrow="Назначение руководителей подразделений"
+            actions={<button type="button" className="rp-btn rp-btn--primary rp-btn--sm" onClick={() => openAddModal()}>{`+ Назначить ${terms.headAcc}`}</button>}
         >
             {deleteError && <Alert kind="error" onClose={() => setDeleteError("")}>{deleteError}</Alert>}
 
             {loadingDirectors ? (
                 <Loading />
             ) : instituteGroups.length === 0 ? (
-                <Empty>Директора не найдены</Empty>
+                <Empty>Руководители пока не назначены</Empty>
             ) : (
                 instituteGroups.map((inst) => (
                     <section key={inst.id} className="rp-card">
@@ -159,10 +161,10 @@ export default function AdminDirectors() {
                             <div>
                                 <h2 className="rp-card__title">{inst.name}</h2>
                                 <p className="rp-card__sub">
-                                    {inst.directors.length} {inst.directors.length === 1 ? "директор" : "директора"}
+                                    {terms.Head}: {inst.directors.length}
                                 </p>
                             </div>
-                            <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openAddModal(inst.id)}>+ Добавить директора</button>
+                            <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" onClick={() => openAddModal(inst.id)}>+ Назначить ещё</button>
                         </div>
                         <div className="rp-card__body">
                             <div className="rp-list">
@@ -189,7 +191,7 @@ export default function AdminDirectors() {
 
             {showModal && (
                 <Modal
-                    title="Назначить директора"
+                    title={`Назначить ${terms.headAcc}`}
                     onClose={closeModal}
                     footer={
                         <>
@@ -200,9 +202,9 @@ export default function AdminDirectors() {
                         </>
                     }
                 >
-                    <Field label="Институт" id="ad-inst-select">
+                    <Field label={terms.Unit} id="ad-inst-select">
                         <Select id="ad-inst-select" value={selectedInstituteId} onChange={(e) => setSelectedInstituteId(e.target.value)}>
-                            <option value="">— Выберите институт —</option>
+                            <option value="">— {terms.chooseUnit} —</option>
                             {institutes.map((inst) => {
                                 const instId = inst.instituteId ?? inst.id;
                                 return <option key={instId} value={instId}>{inst.name}</option>;

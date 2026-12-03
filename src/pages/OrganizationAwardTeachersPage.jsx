@@ -4,6 +4,8 @@ import { Page, Loading, Alert, Select, Field } from "../components/ui";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
+import { unitTerms } from "../utils/terms";
+import TableScroll from "../components/TableScroll";
 
 export default function OrganizationAwardTeachersPage() {
   const { id } = useParams();
@@ -121,33 +123,33 @@ export default function OrganizationAwardTeachersPage() {
             <h2 className="rp-table-card__title">Преподаватели с наградой</h2>
             <span className="rp-table-card__meta">{rows.length} человек</span>
           </header>
-          <div className="rp-table-wrap">
-            <table className="rp-table rp-table--stack">
+          <TableScroll>
+            <table className="rp-table">
               <thead>
                 <tr>
                   <th style={{ width: 56 }}>№</th>
                   <th>Преподаватель</th>
-                  <th>Институт</th>
+                  <th>{unitTerms(org?.type).Unit}</th>
                   <th className="rp-num">Баллы по награде</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
                   <tr key={`${row.teacherId}-${idx}`}>
-                    <td data-label="№">{idx + 1}</td>
-                    <td className="rp-table__cell--name">
+                    <td data-card="place">{idx + 1}</td>
+                    <td data-card="title">
                       <Link className="rp-person__name" to={`/user/${row.teacherId}?orgId=${orgId}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`}>{row.name}</Link>
                     </td>
-                    <td data-label="Институт">{row.institute}</td>
-                    <td className="rp-num" data-label="Баллы по награде"><strong>{Number(row.point ?? 0).toFixed(2)}</strong></td>
+                    <td data-card="wide">{row.institute}</td>
+                    <td className="rp-num" data-card="total" data-label="Баллы"><strong>{Number(row.point ?? 0).toFixed(2)}</strong></td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan="4" className="rp-muted-text">Нет преподавателей с этой наградой в выбранном году</td></tr>
+                  <tr><td colSpan="4" data-card="wide" className="rp-muted-text">Нет преподавателей с этой наградой в выбранном году</td></tr>
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       )}
     </Page>
