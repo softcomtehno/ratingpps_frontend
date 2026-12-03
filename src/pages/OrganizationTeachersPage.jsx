@@ -4,6 +4,9 @@ import NavBar from "../components/NavBar";
 import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
+import TableScroll from "../components/TableScroll";
+import CardToggle from "../components/CardToggle";
+import SortSelect from "../components/SortSelect";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 const EXPERT_SORT_KEY = -1;
@@ -216,6 +219,20 @@ const OrganizationTeachersPage = () => {
               </div>
             </div>
 
+            <SortSelect
+              options={[
+                { key: "total", label: "Итого" },
+                { key: "expert", label: "Эксперты" },
+                ...stageData.map((s) => ({ key: String(s.stageId), label: s.stageTitle })),
+              ]}
+              sortKey={sortStageId === null ? "total" : sortStageId === EXPERT_SORT_KEY ? "expert" : String(sortStageId)}
+              direction={sortDirection}
+              onChange={(key, direction) => {
+                setSortStageId(key === "total" ? null : key === "expert" ? EXPERT_SORT_KEY : stageData.find((s) => String(s.stageId) === key).stageId);
+                setSortDirection(direction);
+              }}
+            />
+
             <section className="rp-table-card">
               <header className="rp-table-card__head">
                 <div>
@@ -227,7 +244,7 @@ const OrganizationTeachersPage = () => {
                 </div>
               </header>
 
-              <div className="rp-table-wrap">
+              <TableScroll>
                 <table className="rp-table">
                   <thead>
                     <tr>
@@ -254,8 +271,8 @@ const OrganizationTeachersPage = () => {
                       const name = teacher?.name ?? "Без имени";
                       return (
                         <tr key={teacher?.id ?? teacher?.teacherId ?? `${teacher?.name}-${idx}`}>
-                          <td><span className={placeClass(idx)}>{idx + 1}</span></td>
-                          <td>
+                          <td data-card="place"><span className={placeClass(idx)}>{idx + 1}</span></td>
+                          <td data-card="title">
                             <div className="rp-person" title={name}>
                               <span className="rp-avatar" aria-hidden="true">{initials(teacher?.name)}</span>
                               {teacher?.id ? (
@@ -274,26 +291,27 @@ const OrganizationTeachersPage = () => {
                           {stageData.map((stage) => {
                             const award = teacher?.awards?.find((a) => a.stageId === stage.stageId);
                             return (
-                              <td key={String(stage.stageId)} className="rp-num">
+                              <td key={String(stage.stageId)} className="rp-num" data-card="extra" data-label={stage.stageTitle}>
                                 {points(award?.teacherPoint)}
                               </td>
                             );
                           })}
 
-                          <td className="rp-num">{points(teacher?.expertPoints)}</td>
+                          <td className="rp-num" data-card="extra" data-label="Эксперты">{points(teacher?.expertPoints)}</td>
 
-                          <td>
+                          <td data-card="total" data-label="Итого">
                             <div className="rp-score">
                               <span className="rp-score__bar"><i style={{ width: `${pct}%` }} /></span>
                               <span className="rp-score__val">{teacher?.total ?? 0}</span>
                             </div>
                           </td>
+                          <CardToggle />
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
           </>
         )}

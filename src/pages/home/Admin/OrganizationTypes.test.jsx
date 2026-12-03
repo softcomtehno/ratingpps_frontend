@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import api from '../../../services/api';
+import { chooseOption } from '../../../test/chooseOption';
 import AdminOrganization from './AdminOrganization';
 import AdminPositions from './AdminPositions';
 import AdminOrgInstitutesPage from './AdminOrgInstitutesPage';
@@ -40,8 +41,8 @@ describe('administration of a college', () => {
     show(<AdminOrganization />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Изменить' }));
-    expect(screen.getByLabelText(/Тип/)).toHaveValue('college');
-    fireEvent.change(screen.getByLabelText(/Тип/), { target: { value: 'university' } });
+    expect(screen.getByLabelText(/Тип/)).toHaveAttribute('value', 'college');
+    chooseOption(screen.getByLabelText(/Тип/), 'university');
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
     await waitFor(() => expect(post).toHaveBeenCalled());

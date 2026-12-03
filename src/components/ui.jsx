@@ -3,6 +3,8 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import NavBar from "./NavBar";
 
+export { default as Select } from "./Select";
+
 // Каркас страницы на дизайн-системе: навбар, контейнер, заголовок.
 export function Page({ eyebrow, title, actions, narrow, children }) {
   return (
@@ -63,16 +65,6 @@ export function Empty({ children }) {
   return <div className="rp-empty">{children}</div>;
 }
 Empty.propTypes = { children: PropTypes.node };
-
-// Выпадающий список на дизайн-системе.
-export function Select({ children, className = "", ...props }) {
-  return (
-    <div className="rp-control rp-control--select">
-      <select className={`rp-input rp-select ${className}`.trim()} {...props}>{children}</select>
-    </div>
-  );
-}
-Select.propTypes = { children: PropTypes.node, className: PropTypes.string };
 
 // Поле формы: подпись + control + подсказка.
 export function Field({ label, id, required, hint, full, children }) {

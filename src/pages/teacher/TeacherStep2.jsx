@@ -4,6 +4,7 @@ import api from '../../services/api';
 import NavBar from '../../components/NavBar';
 import useOrganizationLists from '../../hooks/useOrganizationLists';
 import { unitTerms } from '../../utils/terms';
+import Select from "../../components/Select";
 
 export default function TeacherStep2() {
   const navigate = useNavigate();
@@ -128,11 +129,9 @@ export default function TeacherStep2() {
   };
 
   const select = (id, value, onChange, children, extra = {}) => (
-    <div className="rp-control rp-control--select">
-      <select id={id} className="rp-input rp-select" value={value} onChange={onChange} {...extra}>
-        {children}
-      </select>
-    </div>
+    <Select id={id} value={value} onChange={onChange} {...extra}>
+      {children}
+    </Select>
   );
 
   return (

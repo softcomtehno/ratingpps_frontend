@@ -5,6 +5,8 @@ import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
 import { unitTerms } from "../utils/terms";
+import TableScroll from "../components/TableScroll";
+import CardToggle from "../components/CardToggle";
 
 const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "https://api.pps.makalabox.com";
 
@@ -85,7 +87,7 @@ export default function OrganizationInstitutesPage() {
                         </div>
                         {photoUrl && <img className="rp-page-head__logo" src={photoUrl} alt={org?.name ?? ""} />}
                     </header>
-                    <div className="rp-table-wrap">
+                    <TableScroll>
                         <table className="rp-table">
                             <thead>
                                 <tr>
@@ -101,25 +103,26 @@ export default function OrganizationInstitutesPage() {
                             <tbody>
                                 {institutes.map((inst, index) => (
                                     <tr key={inst.id}>
-                                        <td>{index + 1}</td>
-                                        <td>
+                                        <td data-card="place">{index + 1}</td>
+                                        <td data-card="title">
                                             <Link className="rp-person__name" to={`/organization/${orgId}/institutes/${inst.id}/teachers`}>
                                                 {inst.name}
                                             </Link>
                                         </td>
-                                        <td>{inst.reduction || "—"}</td>
-                                        <td className="rp-num">{inst.teacherTotal ?? 0}</td>
-                                        <td className="rp-num">{inst.expertPoints ?? 0}</td>
-                                        <td className="rp-num"><strong>{Number(inst.points ?? 0).toFixed(2)}</strong></td>
-                                        <td className="rp-num"><strong>{inst.teacherTotal > 0 ? (Number(inst.points ?? 0) / inst.teacherTotal).toFixed(2) : "0.00"}</strong></td>
+                                        <td data-card="extra" data-label="Сокращение">{inst.reduction || "—"}</td>
+                                        <td className="rp-num" data-label="Кол-во ППС">{inst.teacherTotal ?? 0}</td>
+                                        <td className="rp-num" data-card="extra" data-label="Баллы экспертов">{inst.expertPoints ?? 0}</td>
+                                        <td className="rp-num" data-card="total" data-label="Сумма"><strong>{Number(inst.points ?? 0).toFixed(2)}</strong></td>
+                                        <td className="rp-num" data-label="Средний балл"><strong>{inst.teacherTotal > 0 ? (Number(inst.points ?? 0) / inst.teacherTotal).toFixed(2) : "0.00"}</strong></td>
+                                        <CardToggle />
                                     </tr>
                                 ))}
                                 {institutes.length === 0 && (
-                                    <tr><td colSpan="7" className="rp-muted-text">{terms.noUnitsYet}</td></tr>
+                                    <tr><td colSpan="7" data-card="wide" className="rp-muted-text">{terms.noUnitsYet}</td></tr>
                                 )}
                             </tbody>
                         </table>
-                    </div>
+                    </TableScroll>
                 </section>
             )}
         </Page>

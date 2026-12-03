@@ -5,6 +5,7 @@ import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
 import { unitTerms } from "../utils/terms";
+import TableScroll from "../components/TableScroll";
 
 export default function OrganizationPositionsPage() {
   const { id } = useParams();
@@ -82,7 +83,7 @@ export default function OrganizationPositionsPage() {
             <h2 className="rp-table-card__title">Рейтинг преподавателей</h2>
             <span className="rp-table-card__meta">{rows.length} человек</span>
           </header>
-          <div className="rp-table-wrap">
+          <TableScroll>
             <table className="rp-table">
               <thead>
                 <tr>
@@ -95,20 +96,20 @@ export default function OrganizationPositionsPage() {
               <tbody>
                 {rows.map((row, idx) => (
                   <tr key={row.teacherId}>
-                    <td><span className={idx < 3 ? `rp-place rp-place--${idx + 1}` : "rp-place"}>{idx + 1}</span></td>
-                    <td>
+                    <td data-card="place"><span className={idx < 3 ? `rp-place rp-place--${idx + 1}` : "rp-place"}>{idx + 1}</span></td>
+                    <td data-card="title">
                       <Link className="rp-person__name" to={`/user/${row.teacherId}?orgId=${orgId}${selectedYearId ? `&yearId=${selectedYearId}` : ""}`}>{row.fullName}</Link>
                     </td>
-                    <td>{row.institute}</td>
-                    <td className="rp-num"><strong>{row.points}</strong></td>
+                    <td data-card="wide">{row.institute}</td>
+                    <td className="rp-num" data-card="total" data-label="Итого"><strong>{row.points}</strong></td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan="4" className="rp-muted-text">На этой должности пока никого нет</td></tr>
+                  <tr><td colSpan="4" data-card="wide" className="rp-muted-text">На этой должности пока никого нет</td></tr>
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       )}
     </Page>

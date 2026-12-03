@@ -5,6 +5,7 @@ import YearSelector from "../components/YearSelector";
 import { useYears } from "../hooks/useYears";
 import api from "../services/api";
 import { unitTerms } from "../utils/terms";
+import TableScroll from "../components/TableScroll";
 
 export default function OrganizationInstituteTeachersPage() {
   const { id, instituteId } = useParams();
@@ -103,7 +104,7 @@ export default function OrganizationInstituteTeachersPage() {
             <header className="rp-table-card__head">
               <h2 className="rp-table-card__title">Преподаватели {terms.unitGen}</h2>
             </header>
-            <div className="rp-table-wrap">
+            <TableScroll>
               <table className="rp-table">
                 <thead>
                   <tr>
@@ -119,16 +120,16 @@ export default function OrganizationInstituteTeachersPage() {
                     const hasPoints = points > 0;
                     return (
                       <tr key={teacher.teacherId ?? idx}>
-                        <td>{idx + 1}</td>
-                        <td>
+                        <td data-card="place">{idx + 1}</td>
+                        <td data-card="title">
                           {teacher.teacherId ? (
                             <Link className="rp-person__name" to={`/user/${teacher.teacherId}?orgId=${orgId}`}>{teacher.fullName}</Link>
                           ) : (
                             teacher.fullName
                           )}
                         </td>
-                        <td className="rp-num"><strong>{points.toFixed(2)}</strong></td>
-                        <td>
+                        <td className="rp-num" data-card="total" data-label="Баллы"><strong>{points.toFixed(2)}</strong></td>
+                        <td data-label="Статус">
                           <span className={`rp-badge ${hasPoints ? "rp-badge--active" : "rp-badge--inactive"}`}>
                             {hasPoints ? "Есть заполнение" : "Нет заполнения"}
                           </span>
@@ -137,11 +138,11 @@ export default function OrganizationInstituteTeachersPage() {
                     );
                   })}
                   {teachers.length === 0 && (
-                    <tr><td colSpan="4" className="rp-muted-text">Преподавателей пока нет</td></tr>
+                    <tr><td colSpan="4" data-card="wide" className="rp-muted-text">Преподавателей пока нет</td></tr>
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </section>
         </>
       )}

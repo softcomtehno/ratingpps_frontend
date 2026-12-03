@@ -7,6 +7,7 @@ import { clearToken } from "../../services/auth";
 import useAuthToken from "../../hooks/useAuthToken";
 import useOrganizationLists from "../../hooks/useOrganizationLists";
 import { unitTerms } from "../../utils/terms";
+import Select from "../../components/Select";
 
 function PrivateOffice() {
   const navigate = useNavigate();
@@ -366,30 +367,24 @@ function PrivateOffice() {
                       <div className="rp-form-grid">
                         <div className="rp-form-group">
                           <label className="rp-label" htmlFor={`po-org-${idx}`}>Учреждение<span className="rp-required">*</span></label>
-                          <div className="rp-control rp-control--select">
-                            <select id={`po-org-${idx}`} className="rp-input rp-select" value={inst.organizationId} onChange={(e) => handleInstituteChange(idx, "organizationId", e.target.value)} required>
-                              <option value="">Выберите организацию</option>
-                              {organizations.map((o) => (<option key={o.id} value={o.id}>{o.name}</option>))}
-                            </select>
-                          </div>
+                          <Select id={`po-org-${idx}`} value={inst.organizationId} onChange={(e) => handleInstituteChange(idx, "organizationId", e.target.value)} required>
+                            <option value="">Выберите организацию</option>
+                            {organizations.map((o) => (<option key={o.id} value={o.id}>{o.name}</option>))}
+                          </Select>
                         </div>
                         <div className="rp-form-group">
                           <label className="rp-label" htmlFor={`po-inst-${idx}`}>{unitTerms(typeOf(inst.organizationId)).Unit}<span className="rp-required">*</span></label>
-                          <div className="rp-control rp-control--select">
-                            <select id={`po-inst-${idx}`} className="rp-input rp-select" value={inst.instituteId} onChange={(e) => handleInstituteChange(idx, "instituteId", e.target.value)} required disabled={!inst.organizationId}>
-                              <option value="">{unitTerms(typeOf(inst.organizationId)).chooseUnit}</option>
-                              {(institutesMap[inst.organizationId] || []).map((ins) => (<option key={ins.id} value={ins.id}>{ins.name}</option>))}
-                            </select>
-                          </div>
+                          <Select id={`po-inst-${idx}`} value={inst.instituteId} onChange={(e) => handleInstituteChange(idx, "instituteId", e.target.value)} required disabled={!inst.organizationId}>
+                            <option value="">{unitTerms(typeOf(inst.organizationId)).chooseUnit}</option>
+                            {(institutesMap[inst.organizationId] || []).map((ins) => (<option key={ins.id} value={ins.id}>{ins.name}</option>))}
+                          </Select>
                         </div>
                         <div className="rp-form-group rp-form-group--full">
                           <label className="rp-label" htmlFor={`po-position-${idx}`}>Должность<span className="rp-required">*</span></label>
-                          <div className="rp-control rp-control--select">
-                            <select id={`po-position-${idx}`} className="rp-input rp-select" value={inst.positionId ?? ""} onChange={(e) => handleInstituteChange(idx, "positionId", e.target.value)} disabled={!inst.organizationId}>
-                              <option value="">Выберите должность</option>
-                              {(positionsMap[inst.organizationId] || []).map((p) => (<option key={p.id} value={p.id}>{p.name}{p.reduction ? ` (${p.reduction})` : ""}</option>))}
-                            </select>
-                          </div>
+                          <Select id={`po-position-${idx}`} value={inst.positionId ?? ""} onChange={(e) => handleInstituteChange(idx, "positionId", e.target.value)} disabled={!inst.organizationId}>
+                            <option value="">Выберите должность</option>
+                            {(positionsMap[inst.organizationId] || []).map((p) => (<option key={p.id} value={p.id}>{p.name}{p.reduction ? ` (${p.reduction})` : ""}</option>))}
+                          </Select>
                         </div>
                       </div>
                       <label className="rp-checkbox">

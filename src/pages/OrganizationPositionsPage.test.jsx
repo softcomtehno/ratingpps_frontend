@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import api from '../services/api';
+import { chooseOption } from '../test/chooseOption';
 import OrganizationPositionsPage from './OrganizationPositionsPage';
 import OrganizationPage from './OrganizationPage';
 
@@ -41,7 +42,7 @@ describe('rating by positions', () => {
     expect(screen.getByRole('columnheader', { name: 'Отделение' })).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/api/rating/organization/3/positions/1/teachers', { params: { yearId: 5 } });
 
-    fireEvent.change(screen.getByLabelText('Должность'), { target: { value: '2' } });
+    chooseOption(screen.getByLabelText('Должность'), '2');
 
     expect(await screen.findByText('Другой Преподаватель')).toBeInTheDocument();
     expect(screen.queryByText('Первый Доцент')).not.toBeInTheDocument();
