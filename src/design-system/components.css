@@ -327,7 +327,7 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-nav__brand { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--on-solid); text-decoration: none; border-radius: var(--radius-md); }
 /* Logo is a full-colour PNG: it keeps a white disc in both themes */
 .rp-nav__mark { width: 36px; height: 36px; border-radius: 50%; background: #ffffff; display: grid; place-items: center; flex-shrink: 0; }
-.rp-nav__mark img { width: 26px; height: 26px; object-fit: contain; }
+.rp-nav__mark img { width: 28px; height: 28px; object-fit: contain; }
 .rp-nav__title { font: 700 20px/1.2 var(--font-sans); letter-spacing: -.01em; white-space: nowrap; }
 .rp-nav__list { display: flex; align-items: center; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
 .rp-nav__link {
