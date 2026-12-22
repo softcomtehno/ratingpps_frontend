@@ -53,3 +53,27 @@ describe.each([['teacher', PrivateOffice], ['head of a unit', DirectorPrivateOff
     expect(post.mock.calls[0][1].institutes.map((i) => i.positionId)).toEqual([201, 300]);
   });
 });
+
+describe('name of an account linked to Bilimtrack', () => {
+  const edit = async (me) => {
+    vi.spyOn(api, 'get').mockImplementation((url) => Promise.resolve({ data: url === '/api/me' ? me : answers[url] }));
+    render(<MemoryRouter><PrivateOffice /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Редактировать' }));
+  };
+
+  it('is read-only and says where to change it', async () => {
+    await edit({ linked: true });
+
+    await waitFor(() => expect(screen.getByLabelText(/Фамилия/)).toHaveAttribute('readonly'));
+    expect(screen.getByLabelText(/^Имя/)).toHaveAttribute('readonly');
+    expect(screen.getByLabelText(/Отчество/)).toHaveAttribute('readonly');
+    expect(screen.getByText('Меняется в Bilimtrack')).toBeInTheDocument();
+  });
+
+  it('stays editable otherwise (also on an older backend)', async () => {
+    await edit({});
+
+    expect(screen.getByLabelText(/Фамилия/)).not.toHaveAttribute('readonly');
+    expect(screen.queryByText('Меняется в Bilimtrack')).not.toBeInTheDocument();
+  });
+});

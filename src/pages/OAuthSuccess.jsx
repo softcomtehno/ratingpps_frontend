@@ -42,7 +42,7 @@ export default function OAuthSuccess() {
 
     result
       .then((path) => { if (active) navigate(path, { replace: true }); })
-      .catch((err) => { if (active) setError(err.message); });
+      .catch((err) => { if (active) setError(err); });
 
     return () => { active = false; };
   }, [searchParams, navigate]);
@@ -54,10 +54,10 @@ export default function OAuthSuccess() {
           <h1 className="rp-card__title">{error ? "Не удалось войти" : "Выполняется вход"}</h1>
           {error ? (
             <>
-              <Alert kind="error">{error}</Alert>
+              <Alert kind="error">{error.message}</Alert>
               {searchParams.get("code") && (
                 <button type="button" className="rp-btn rp-btn--primary rp-btn--block" onClick={restartBilimtrackLogin}>
-                  Повторить
+                  {error.restart ? "Войти заново" : "Повторить"}
                 </button>
               )}
             </>

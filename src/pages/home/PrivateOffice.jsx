@@ -20,6 +20,8 @@ function PrivateOffice() {
 
   const [profile, setProfile] = useState(null);
   const [editMode, setEditMode] = useState(false);
+  // ФИО связанного аккаунта приходит из Bilimtrack, сервер правки игнорирует.
+  const [linked, setLinked] = useState(false);
 
   const [editValues, setEditValues] = useState({
     firstName: "",
@@ -53,6 +55,9 @@ function PrivateOffice() {
       }
     };
     loadDictionaries();
+    api.get("/api/me")
+      .then((r) => mounted && setLinked(Boolean(r.data?.linked)))
+      .catch(() => {});
     return () => { mounted = false; };
   }, []);
 
@@ -240,6 +245,9 @@ function PrivateOffice() {
     }
   };
 
+  // Пустые имя и фамилию оставляем доступными, иначе форму не сохранить.
+  const nameLocked = (key) => linked && Boolean(profile?.[key]);
+
   const initials = `${(profile?.lastName ?? "").trim().charAt(0)}${(profile?.firstName ?? "").trim().charAt(0)}`.toUpperCase() || "?";
   const fullName = [profile?.lastName, profile?.firstName, profile?.middleName].filter((v) => (v ?? "").trim()).join(" ");
   const positionNames = [...new Set((profile?.institutes ?? []).map((i) => i.positionName).filter(Boolean))];
@@ -336,16 +344,17 @@ function PrivateOffice() {
                 <div className="rp-form-grid">
                   <div className="rp-form-group">
                     <label className="rp-label" htmlFor="po-last">Фамилия<span className="rp-required">*</span></label>
-                    <input id="po-last" type="text" className="rp-input" value={editValues.lastName} onChange={(e) => handleInputChange("lastName", e.target.value)} placeholder="Введите фамилию" required />
+                    <input id="po-last" type="text" className="rp-input" value={editValues.lastName} onChange={(e) => handleInputChange("lastName", e.target.value)} readOnly={nameLocked("lastName")} placeholder="Введите фамилию" required />
                   </div>
                   <div className="rp-form-group">
                     <label className="rp-label" htmlFor="po-first">Имя<span className="rp-required">*</span></label>
-                    <input id="po-first" type="text" className="rp-input" value={editValues.firstName} onChange={(e) => handleInputChange("firstName", e.target.value)} placeholder="Введите имя" required />
+                    <input id="po-first" type="text" className="rp-input" value={editValues.firstName} onChange={(e) => handleInputChange("firstName", e.target.value)} readOnly={nameLocked("firstName")} placeholder="Введите имя" required />
                   </div>
                   <div className="rp-form-group">
                     <label className="rp-label" htmlFor="po-middle">Отчество</label>
-                    <input id="po-middle" type="text" className="rp-input" value={editValues.middleName} onChange={(e) => handleInputChange("middleName", e.target.value)} placeholder="Введите отчество" />
+                    <input id="po-middle" type="text" className="rp-input" value={editValues.middleName} onChange={(e) => handleInputChange("middleName", e.target.value)} readOnly={linked} placeholder="Введите отчество" />
                   </div>
+                  {linked && <span className="rp-hint rp-form-group--full">Меняется в Bilimtrack</span>}
                   <div className="rp-form-group">
                     <label className="rp-label" htmlFor="po-email">Email</label>
                     <input id="po-email" type="email" className="rp-input" value={editValues.email} readOnly disabled />

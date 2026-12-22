@@ -7,6 +7,7 @@ import { cabinetPath } from './profile';
 
 const STATE_KEY = 'bilimtrack_state';
 const FROM_KEY = 'bilimtrack_from';
+const USED_STATE_KEY = 'bilimtrack_used_state';
 
 const ERRORS = {
   401: 'Ссылка для входа устарела. Начните вход заново.',
@@ -35,13 +36,16 @@ export function startBilimtrackLogin(from) {
 export const restartBilimtrackLogin = () => startBilimtrackLogin(sessionStorage.getItem(FROM_KEY));
 
 async function exchange(code, state) {
+  // Повторная загрузка или «Назад» после удачного входа: ошибка не нужна.
+  if (state && state === sessionStorage.getItem(USED_STATE_KEY) && getToken()) return '/private_office';
+
   const expected = sessionStorage.getItem(STATE_KEY);
   sessionStorage.removeItem(STATE_KEY);
 
-  if (!code || !state || state !== expected) {
-    // Повторная загрузка или «Назад»: вошедшему ошибка не нужна.
-    if (getToken()) return '/private_office';
-    throw new Error('Не удалось подтвердить вход. Начните вход заново.');
+  // Чужая ссылка: не пускаем в кабинет и вошедшего, на общем компьютере
+  // это был бы кабинет предыдущего человека.
+  if (!state || state !== expected) {
+    throw Object.assign(new Error('Ссылка для входа устарела'), { restart: true });
   }
 
   let token;
@@ -52,6 +56,7 @@ async function exchange(code, state) {
     throw new Error(ERRORS[err.response?.status] ?? 'Не удалось войти. Попробуйте ещё раз.');
   }
 
+  sessionStorage.setItem(USED_STATE_KEY, state);
   // Мог войти другой человек: выбор организации прежнего не переносим.
   setOrganizationId(null);
   setToken(token);

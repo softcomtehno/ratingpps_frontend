@@ -58,6 +58,7 @@ describe('return from Bilimtrack', () => {
     expect(JSON.parse(exchanges(calls)[0].data)).toEqual({ code: 'abc' });
     expect(localStorage.getItem('token')).toBe('fresh');
     expect(sessionStorage.getItem('bilimtrack_state')).toBeNull();
+    expect(sessionStorage.getItem('bilimtrack_used_state')).toBe('s1');
   });
 
   it('removes code and state from the address', async () => {
@@ -70,14 +71,40 @@ describe('return from Bilimtrack', () => {
     expect(window.location.search).toBe('');
   });
 
-  it('does not send the code when state does not match', async () => {
+  it.each([
+    ['another state, nobody signed in', 'other', 's1', null],
+    ['another state, somebody signed in', 'other', 's1', 'old'],
+    ['no stored state, somebody signed in', 's1', null, 'old'],
+    ['consumed state but nobody signed in', 'used', null, null],
+    ['no state in the address, somebody signed in', '', 's1', 'old'],
+  ])('does not send the code: %s', async (_, state, stored, token) => {
+    sessionStorage.removeItem('bilimtrack_state');
+    if (stored) sessionStorage.setItem('bilimtrack_state', stored);
+    sessionStorage.setItem('bilimtrack_used_state', 'used');
+    if (token) localStorage.setItem('token', token);
     const calls = server();
 
-    open('/oauth-success?code=abc&state=other');
+    open(`/oauth-success?code=abc&state=${state}`);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Начните вход заново');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка для входа устарела');
+    expect(screen.getByRole('button', { name: 'Войти заново' })).toBeInTheDocument();
+    expect(screen.queryByText('кабинет')).not.toBeInTheDocument();
     expect(calls).toHaveLength(0);
-    expect(localStorage.getItem('token')).toBeNull();
+    expect(localStorage.getItem('token')).toBe(token);
+  });
+
+  it('restarts the flow on «Войти заново»', async () => {
+    localStorage.setItem('token', 'old');
+    open('/oauth-success?code=abc&state=other');
+    const again = await screen.findByRole('button', { name: 'Войти заново' });
+    const replace = vi.fn();
+    vi.stubGlobal('location', { pathname: '/oauth-success', replace });
+
+    fireEvent.click(again);
+
+    const url = new URL(replace.mock.calls[0][0]);
+    expect(url.pathname).toBe('/pps-login');
+    expect(url.searchParams.get('state')).toBe(sessionStorage.getItem('bilimtrack_state'));
   });
 
   it('leads a signed-in user to the cabinet when the same code is loaded again', async () => {
@@ -112,6 +139,7 @@ describe('return from Bilimtrack', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка для входа устарела');
     expect(localStorage.getItem('token')).toBe('old');
     expect(localStorage.getItem('organizationId')).toBe('2');
+    expect(sessionStorage.getItem('bilimtrack_used_state')).toBeNull();
     expect(exchanges(calls)[0].headers.Authorization).toBeUndefined();
   });
 
