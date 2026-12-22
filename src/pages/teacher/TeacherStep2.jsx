@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import NavBar from '../../components/NavBar';
 import useOrganizationLists from '../../hooks/useOrganizationLists';
+import { Alert, Loading } from '../../components/ui';
 import { unitTerms } from '../../utils/terms';
 import Select from "../../components/Select";
 
@@ -21,6 +22,10 @@ export default function TeacherStep2() {
   const [workplaces, setWorkplaces] = useState([
     { organizationId: '', instituteId: '', positionId: '', regular: true }
   ]);
+  // profile: null, пока /api/me не загружен. Без него сохранять нельзя:
+  // список мест работы заменяется целиком.
+  const [profile, setProfile] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const positions = useOrganizationLists('positions', workplaces.map(w => w.organizationId));
   const typeOf = (organizationId) => organizations.find(o => String(o.id) === String(organizationId))?.type;
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -31,11 +36,34 @@ export default function TeacherStep2() {
     let mounted = true;
 
     api.get('/api/organizations')
-      .then(r => mounted && setOrganizations(r.data))
-      .then(() => loadInstitutes(workplaces));
+      .then(r => mounted && setOrganizations(r.data));
+
+    api.get('/api/me')
+      .then(({ data }) => {
+        if (!mounted) return;
+        const existing = (data.teacherOrganizations || []).map(w => ({
+          organizationId: String(w.organization?.id ?? ''),
+          instituteId: String(w.institute?.id ?? ''),
+          positionId: String(w.position?.id ?? ''),
+          regular: Boolean(w.regular)
+        }));
+        const offered = (data.pendingWorkplaces || []).map(w => ({
+          organizationId: String(w.organizationId),
+          instituteId: String(w.instituteId ?? ''),
+          positionId: '',
+          regular: true
+        }));
+        const prefilled = [...existing, ...offered];
+        setFirstName(data.firstName || '');
+        setLastName(data.lastName || '');
+        setMiddleName(data.middleName || '');
+        if (prefilled.length) setWorkplaces(prefilled);
+        setProfile(data);
+        loadInstitutes(prefilled);
+      })
+      .catch(() => mounted && setLoadError(true));
 
     return () => { mounted = false };
-    // eslint-disable-next-line
   }, []);
 
   // Подгрузка институтов для выбранных организаций
@@ -128,6 +156,10 @@ export default function TeacherStep2() {
     }
   };
 
+  const linked = Boolean(profile?.linked);
+  // Пустые имя и фамилию оставляем доступными, иначе форму не отправить.
+  const nameLocked = (field) => linked && Boolean(profile[field]);
+
   const select = (id, value, onChange, children, extra = {}) => (
     <Select id={id} value={value} onChange={onChange} {...extra}>
       {children}
@@ -146,22 +178,27 @@ export default function TeacherStep2() {
           </div>
         </header>
 
+        {loadError && <Alert kind="error">Не удалось загрузить профиль. Обновите страницу.</Alert>}
+        {!loadError && !profile && <Loading />}
+
+        {profile && (
         <form onSubmit={handleSubmit} className="rp-card">
           <div className="rp-card__body">
             <div className="rp-section-label">Личные данные</div>
             <div className="rp-form-grid">
               <div className="rp-form-group">
                 <label className="rp-label" htmlFor="s2-last">Фамилия<span className="rp-required">*</span></label>
-                <input id="s2-last" type="text" className="rp-input" value={lastName} onChange={e => setLastName(e.target.value)} placeholder="Иванов" required />
+                <input id="s2-last" type="text" className="rp-input" value={lastName} onChange={e => setLastName(e.target.value)} readOnly={nameLocked('lastName')} placeholder="Иванов" required />
               </div>
               <div className="rp-form-group">
                 <label className="rp-label" htmlFor="s2-first">Имя<span className="rp-required">*</span></label>
-                <input id="s2-first" type="text" className="rp-input" value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="Иван" required />
+                <input id="s2-first" type="text" className="rp-input" value={firstName} onChange={e => setFirstName(e.target.value)} readOnly={nameLocked('firstName')} placeholder="Иван" required />
               </div>
               <div className="rp-form-group">
                 <label className="rp-label" htmlFor="s2-middle">Отчество</label>
-                <input id="s2-middle" type="text" className="rp-input" value={middleName} onChange={e => setMiddleName(e.target.value)} placeholder="Иванович" />
+                <input id="s2-middle" type="text" className="rp-input" value={middleName} onChange={e => setMiddleName(e.target.value)} readOnly={linked} placeholder="Иванович" />
               </div>
+              {linked && <span className="rp-hint rp-form-group--full">Меняется в Bilimtrack</span>}
             </div>
 
             <div className="rp-section-label">Места работы</div>
@@ -223,11 +260,15 @@ export default function TeacherStep2() {
           </div>
 
           <div className="rp-card__foot">
+            {profile.teacherOrganizations?.length > 0 && (
+              <button type="button" className="rp-btn rp-btn--outline" onClick={() => navigate('/private_office')}>Позже</button>
+            )}
             <button type="submit" className="rp-btn rp-btn--primary" disabled={submitLoading} aria-busy={submitLoading}>
               {submitLoading ? 'Сохранение…' : 'Сохранить и продолжить'}
             </button>
           </div>
         </form>
+        )}
       </main>
     </div>
   );

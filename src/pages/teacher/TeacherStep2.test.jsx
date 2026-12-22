@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import api from '../../services/api';
 import { chooseOption } from '../../test/chooseOption';
 import TeacherStep2 from './TeacherStep2';
@@ -8,6 +8,7 @@ import TeacherStep2 from './TeacherStep2';
 vi.mock('../../components/NavBar', () => ({ default: () => null }));
 
 const answers = {
+  '/api/me': { teacherOrganizations: [] },
   '/api/organizations': [{ id: 2, name: 'МУИТ', type: 'university' }, { id: 3, name: 'КИТЭ', type: 'college' }],
   '/api/organizations/2/institutes': [{ id: 20, name: 'ИТ' }],
   '/api/organizations/2/positions': [{ id: 200, name: 'Доцент' }],
@@ -31,7 +32,7 @@ describe('first profile filling', () => {
     const put = vi.spyOn(api, 'put').mockResolvedValue({ data: {} });
     render(<MemoryRouter><TeacherStep2 /></MemoryRouter>);
 
-    fireEvent.change(screen.getByLabelText(/Фамилия/), { target: { value: 'Тестов' } });
+    fireEvent.change(await screen.findByLabelText(/Фамилия/), { target: { value: 'Тестов' } });
     fireEvent.change(screen.getByLabelText(/^Имя/), { target: { value: 'Тест' } });
     fireEvent.click(screen.getByRole('button', { name: /Добавить место работы/ }));
 
@@ -56,5 +57,93 @@ describe('first profile filling', () => {
 
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect(put.mock.calls[0][1].workplaces.map((w) => [w.organizationId, w.positionId])).toEqual([[2, 200], [3, 300]]);
+  });
+});
+
+describe('profile of somebody who came from Bilimtrack', () => {
+  const me = {
+    firstName: 'Тест', lastName: 'Тестов', middleName: null, linked: true,
+    teacherOrganizations: [{ organization: { id: 2 }, institute: { id: 20 }, position: { id: 200 }, regular: true }],
+    pendingWorkplaces: [{ organizationId: 3, instituteId: 30 }],
+  };
+
+  const open = (profile) => {
+    vi.spyOn(api, 'get').mockImplementation((url) => (
+      profile instanceof Error && url === '/api/me'
+        ? Promise.reject(profile)
+        : Promise.resolve({ data: url === '/api/me' ? profile : answers[url] })
+    ));
+    render(
+      <MemoryRouter initialEntries={['/teacher/step2']}>
+        <Routes>
+          <Route path="/teacher/step2" element={<TeacherStep2 />} />
+          <Route path="/private_office" element={<p>кабинет</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+
+  const save = () => screen.getByRole('button', { name: /Сохранить и продолжить/ });
+
+  it('prefills the name, old and new workplaces and sends them all', async () => {
+    const put = vi.spyOn(api, 'put').mockResolvedValue({ data: {} });
+    open(me);
+
+    expect(await screen.findByLabelText(/Фамилия/)).toHaveValue('Тестов');
+    expect(screen.getByLabelText(/^Имя/)).toHaveValue('Тест');
+    expect(screen.getAllByLabelText(/Учреждение/)).toHaveLength(2);
+    const positions = screen.getAllByLabelText(/Должность/);
+    await waitFor(() => expect(optionIn(positions[1], '300')).not.toBeNull());
+    chooseOption(positions[1], '300');
+    fireEvent.click(save());
+
+    expect(await screen.findByText('кабинет')).toBeInTheDocument();
+    expect(put.mock.calls[0][1]).toEqual({
+      firstName: 'Тест', lastName: 'Тестов', middleName: '',
+      workplaces: [
+        { organizationId: 2, instituteId: 20, positionId: 200, regular: true },
+        { organizationId: 3, instituteId: 30, positionId: 300, regular: true },
+      ],
+    });
+  });
+
+  it('keeps the name of a linked account read-only', async () => {
+    open(me);
+
+    expect(await screen.findByLabelText(/Фамилия/)).toHaveAttribute('readonly');
+    expect(screen.getByLabelText(/^Имя/)).toHaveAttribute('readonly');
+    expect(screen.getByLabelText(/Отчество/)).toHaveAttribute('readonly');
+    expect(screen.getByText('Меняется в Bilimtrack')).toBeInTheDocument();
+  });
+
+  it('lets an unlinked account edit the name (older backend)', async () => {
+    open({ ...me, linked: undefined, pendingWorkplaces: undefined });
+
+    expect(await screen.findByLabelText(/Фамилия/)).not.toHaveAttribute('readonly');
+    expect(screen.queryByText('Меняется в Bilimtrack')).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText(/Учреждение/)).toHaveLength(1);
+  });
+
+  it('offers «Позже» to somebody who already has a workplace', async () => {
+    open(me);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Позже' }));
+
+    expect(await screen.findByText('кабинет')).toBeInTheDocument();
+  });
+
+  it('requires the step without any workplace', async () => {
+    open({ ...me, teacherOrganizations: [] });
+
+    await screen.findByLabelText(/Фамилия/);
+    expect(screen.queryByRole('button', { name: 'Позже' })).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText(/Учреждение/)).toHaveLength(1);
+  });
+
+  it('does not offer saving when the profile could not be loaded, so nothing gets erased', async () => {
+    open(new Error('network'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить профиль');
+    expect(screen.queryByRole('button', { name: /Сохранить/ })).not.toBeInTheDocument();
   });
 });

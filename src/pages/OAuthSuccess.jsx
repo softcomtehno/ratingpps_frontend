@@ -1,50 +1,69 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../services/api";
-import { setToken } from "../services/auth";
+import { getToken, setToken } from "../services/auth";
+import { setOrganizationId } from "../services/organization";
+import { cabinetPath } from "../services/profile";
+import { finishBilimtrackLogin, restartBilimtrackLogin } from "../services/bilimtrack";
+import { Alert, Loading } from "../components/ui";
+
+// Вход по токену в адресе (Google).
+async function finishTokenLogin(token) {
+  setOrganizationId(null);
+  setToken(token);
+  try {
+    const { data } = await api.get("/api/me");
+    return cabinetPath(data);
+  } catch (err) {
+    throw new Error(`Ошибка /api/me: ${err.response?.status} ${err.response?.data?.message}`);
+  }
+}
 
 export default function OAuthSuccess() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [msg, setMsg] = useState("Обрабатываем вход...");
+  const [error, setError] = useState(null);
 
   useEffect(() => {
+    let active = true;
     const token = searchParams.get("token");
-    if (!token) {
-      //setMsg("❌ Нет токена в адресе");
-      setTimeout(() => navigate("/"), 300);
-      return;
+    const code = searchParams.get("code");
+    let result;
+
+    if (code) {
+      // Одноразовый код не должен оставаться в адресе и истории.
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      result = finishBilimtrackLogin(code, searchParams.get("state"));
+    } else if (token) {
+      result = finishTokenLogin(token);
+    } else {
+      result = Promise.resolve(getToken() ? "/private_office" : "/");
     }
 
-    setToken(token);
-    //setMsg("✅ Токен получен, загружаем профиль...");
+    result
+      .then((path) => { if (active) navigate(path, { replace: true }); })
+      .catch((err) => { if (active) setError(err.message); });
 
-    api.get("/api/me")
-      .then(res => {
-
-        const t = res.data;
-        //alert(JSON.stringify(t, null, 2));
-        if (!t.firstName || !t.teacherOrganizations?.length) {
-          //setMsg("→ Переход к заполнению профиля...");
-          setTimeout(() => navigate("/teacher/step2"), 150);
-        }
-        else {
-          //setMsg("→ Переход в кабинет...");
-          setTimeout(() => navigate("/private_office"), 150);
-        }
-      })
-      .catch(err => {
-        setMsg(`❌ Ошибка /api/me: ${err.response?.status} ${err.response?.data?.message}`);
-        // setTimeout(() => navigate("/"), 3000);
-      });
+    return () => { active = false; };
   }, [searchParams, navigate]);
 
   return (
     <div className="rp-page rp-root rp-center">
       <div className="rp-card">
         <div className="rp-card__body rp-stack">
-          <h1 className="rp-card__title">Вход выполнен</h1>
-          <div className="rp-loading" role="status"><span className="rp-spinner" aria-hidden="true" />{msg}</div>
+          <h1 className="rp-card__title">{error ? "Не удалось войти" : "Выполняется вход"}</h1>
+          {error ? (
+            <>
+              <Alert kind="error">{error}</Alert>
+              {searchParams.get("code") && (
+                <button type="button" className="rp-btn rp-btn--primary rp-btn--block" onClick={restartBilimtrackLogin}>
+                  Повторить
+                </button>
+              )}
+            </>
+          ) : (
+            <Loading>Обрабатываем вход…</Loading>
+          )}
         </div>
       </div>
     </div>

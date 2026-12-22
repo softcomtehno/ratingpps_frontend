@@ -29,6 +29,7 @@ export function isAuthPage(pathname) {
   return (
     path === '/Authorization' ||
     path === '/teacher/step2' ||
-    path === '/oauth-success'
+    path === '/oauth-success' ||
+    path === '/login/bilimtrack'
   );
 }

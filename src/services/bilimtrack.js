@@ -1,0 +1,77 @@
+// Вход через Bilimtrack: уводим человека туда со случайным state, а по
+// возвращении меняем одноразовый код на токен рейтинга.
+import api from './api';
+import { getToken, setToken } from './auth';
+import { setOrganizationId } from './organization';
+import { cabinetPath } from './profile';
+
+const STATE_KEY = 'bilimtrack_state';
+const FROM_KEY = 'bilimtrack_from';
+
+const ERRORS = {
+  401: 'Ссылка для входа устарела. Начните вход заново.',
+  403: 'Вход доступен преподавателям Комтехно, МУИТ и КИТЭ.',
+  409: 'Аккаунт на проверке. Администратор свяжет его с вашими наградами.',
+  503: 'Bilimtrack сейчас недоступен. Попробуйте ещё раз чуть позже.',
+};
+
+const baseUrl = (from) => (
+  import.meta.env.VITE_BILIMTRACK_URL || (from === 'com' ? 'https://bilimtrack.com' : 'https://bilimtrack.kg')
+).replace(/\/+$/, '');
+
+function randomState() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function startBilimtrackLogin(from) {
+  const state = randomState();
+  sessionStorage.setItem(STATE_KEY, state);
+  sessionStorage.setItem(FROM_KEY, from === 'com' ? 'com' : 'kg');
+  // replace: кнопка «Назад» не должна снова запускать вход.
+  window.location.replace(`${baseUrl(from)}/pps-login?state=${state}`);
+}
+
+export const restartBilimtrackLogin = () => startBilimtrackLogin(sessionStorage.getItem(FROM_KEY));
+
+async function exchange(code, state) {
+  const expected = sessionStorage.getItem(STATE_KEY);
+  sessionStorage.removeItem(STATE_KEY);
+
+  if (!code || !state || state !== expected) {
+    // Повторная загрузка или «Назад»: вошедшему ошибка не нужна.
+    if (getToken()) return '/private_office';
+    throw new Error('Не удалось подтвердить вход. Начните вход заново.');
+  }
+
+  let token;
+  try {
+    // anonymous: прежний токен не отправляется, а отказ не разлогинивает.
+    ({ data: { token } } = await api.post('/api/auth/bilimtrack', { code }, { anonymous: true }));
+  } catch (err) {
+    throw new Error(ERRORS[err.response?.status] ?? 'Не удалось войти. Попробуйте ещё раз.');
+  }
+
+  // Мог войти другой человек: выбор организации прежнего не переносим.
+  setOrganizationId(null);
+  setToken(token);
+
+  try {
+    const { data } = await api.get('/api/me');
+    return cabinetPath(data);
+  } catch {
+    throw new Error('Не удалось загрузить профиль. Попробуйте ещё раз.');
+  }
+}
+
+let pending = null;
+
+// Возвращает путь, куда вести человека. Пока обмен идёт, повторный вызов с тем
+// же кодом (StrictMode) получает тот же результат, а не второй запрос.
+export function finishBilimtrackLogin(code, state) {
+  if (pending?.code !== code) {
+    const promise = exchange(code, state).finally(() => { pending = null; });
+    pending = { code, promise };
+  }
+  return pending.promise;
+}

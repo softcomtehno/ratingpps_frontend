@@ -10,7 +10,8 @@ const api = axios.create({
 
 // цепляем токен и организацию, за которую действует пользователь
 api.interceptors.request.use(cfg => {
-  const t = getToken();
+  // anonymous: запрос входа, чужой или просроченный токен ему мешает.
+  const t = cfg.anonymous ? null : getToken();
   if (t) {
     cfg.headers.Authorization = `Bearer ${t}`;
     const organizationId = getOrganizationId();
@@ -30,7 +31,7 @@ api.interceptors.response.use(
       data.message = data.error ?? data.detail;
     }
 
-    if (err.response?.status === 401) {
+    if (err.response?.status === 401 && !err.config?.anonymous) {
       clearToken();
 
       if (typeof window !== 'undefined' && !isAuthPage()) {
