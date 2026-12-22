@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import NavBar from "./NavBar";
@@ -90,8 +90,10 @@ Field.propTypes = {
 // Кнопка опасного действия: первое нажатие просит подтверждение, второе выполняет.
 export function ConfirmButton({ label, confirmLabel = "Подтвердить", tone = "danger", busy, disabled, onConfirm, title }) {
   const [armed, setArmed] = useState(false);
-  const click = () => {
+  const click = (e) => {
     if (!armed) { setArmed(true); return; }
+    // Второе нажатие двойного клика не подтверждает (у клавиатуры detail 0).
+    if (e.detail > 1) return;
     setArmed(false);
     onConfirm();
   };
@@ -168,8 +170,50 @@ AdminPage.propTypes = {
   children: PropTypes.node,
 };
 
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
+
+// Фокус живёт в окне: переходит в него при открытии, Tab не выпускает,
+// при закрытии возвращается туда, откуда окно открыли.
+function useModalFocus() {
+  const ref = useRef(null);
+  const [opener] = useState(() => document.activeElement);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog.contains(document.activeElement)) dialog.focus();
+
+    const onKey = (e) => {
+      if (e.key !== "Tab") return;
+      const active = document.activeElement;
+      // Выпадающий список рисуется вне окна и сам управляет фокусом.
+      if (active?.closest(".rp-dropdown")) return;
+      const items = [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.tabIndex !== -1);
+      const first = items[0] ?? dialog;
+      const last = items[items.length - 1] ?? dialog;
+      let target = null;
+      if (!dialog.contains(active)) target = e.shiftKey ? last : first;
+      else if (e.shiftKey && (active === first || active === dialog)) target = last;
+      else if (!e.shiftKey && active === last) target = first;
+      if (target) {
+        e.preventDefault();
+        target.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [opener]);
+
+  return ref;
+}
+
 // Модальное окно: закрывается по Esc и клику на фон.
 export function Modal({ title, onClose, children, footer }) {
+  const dialogRef = useModalFocus();
+
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -177,8 +221,8 @@ export function Modal({ title, onClose, children, footer }) {
   }, [onClose]);
 
   return (
-    <div className="rp-modal rp-root" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="rp-modal__dialog rp-card" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
+    <div className="rp-modal rp-root" onMouseDown={(e) => { if (e.target === e.currentTarget && e.detail <= 1) onClose(); }}>
+      <div ref={dialogRef} tabIndex={-1} className="rp-modal__dialog rp-card" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
         <div className="rp-card__head">
           <h2 className="rp-card__title">{title}</h2>
           <button type="button" className="rp-icon-btn" aria-label="Закрыть" onClick={onClose}>✕</button>

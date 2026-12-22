@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import api from '../services/api';
 import { Link, useLocation } from "react-router-dom";
 import useAuthToken from "../hooks/useAuthToken";
 import useTheme from "../hooks/useTheme";
-import { getOrganizationId, reconcileOrganization, setOrganizationId } from "../services/organization";
+import { rolesOf } from "../hooks/useUserRole";
+import { getOrganizationId, setOrganizationId } from "../services/organization";
+import { loadRole } from "../services/role";
 import { unitTerms } from "../utils/terms";
 
 // Logo lives in /public; the file name has a space, so encode it for the URL
@@ -34,7 +35,7 @@ const barLinks = [
 ];
 
 const NavBar = () => {
-  const [role, setRole] = useState("visitor");
+  const [roles, setRoles] = useState([]);
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationIdState] = useState(getOrganizationId());
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,29 +47,30 @@ const NavBar = () => {
   const navRef = useRef(null);
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
+      const before = getOrganizationId();
       try {
-        // Без заголовка организации: сохранённый выбор мог устареть, и тогда
-        // бэкенд отказал бы в самом запросе, который нужен, чтобы его поправить.
-        const res = await api.get("/api/get/role", { skipOrganization: true });
-        const available = res?.data?.organizations ?? [];
-        setRole(res?.data?.role ?? "visitor");
-        setOrganizations(available);
+        const data = await loadRole();
+        if (!active) return;
+        setRoles(rolesOf(data));
+        setOrganizations(data?.organizations ?? []);
 
-        const before = getOrganizationId();
-        const chosen = reconcileOrganization(available);
+        const chosen = getOrganizationId();
         setOrganizationIdState(chosen);
         // Страница уже могла загрузить данные без выбранной организации.
-        if (chosen !== before && getOrganizationId() === chosen) {
+        if (chosen !== before) {
           window.location.reload();
         }
       } catch {
-        setRole("visitor");
+        if (!active) return;
+        setRoles([]);
         setOrganizations([]);
       }
     };
 
     load();
+    return () => { active = false; };
   }, [token]);
 
   // Close the dropdown on outside click or Escape
@@ -116,7 +118,9 @@ const NavBar = () => {
 
   // Панель руководителя называется по типу его организации.
   const headPanel = unitTerms((currentOrg ?? organizations[0])?.type).headPanel;
-  const items = (menuByRole[role] ?? menuByRole.visitor).map((item) =>
+  // Пункты всех ролей без повторов, в порядке menuByRole.
+  const merged = Object.keys(menuByRole).filter((role) => roles.includes(role)).flatMap((role) => menuByRole[role]);
+  const items = [...new Map(merged.map((item) => [item.to, item])).values()].map((item) =>
     item.to === "/director" ? { ...item, label: headPanel } : item
   );
   const current = (to) => (pathname === to ? "page" : undefined);

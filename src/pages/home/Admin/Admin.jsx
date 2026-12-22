@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Page } from "../../../components/ui";
 import useUnitTerms from "../../../hooks/useUnitTerms";
+import useUserRole from "../../../hooks/useUserRole";
+import useAuthToken from "../../../hooks/useAuthToken";
 
 const sections = (terms) => [
   { to: "/admin/years", title: "Управление годами", desc: "Учебные годы и текущий период." },
@@ -14,12 +16,16 @@ const sections = (terms) => [
   { to: "/admin/experts", title: "Эксперты", desc: "Назначение экспертов и их права." },
 ];
 
+const usersSection = { to: "/admin/users", title: "Пользователи", desc: "Роли и заявки на связь с Bilimtrack." };
+
 function Admin() {
   const terms = useUnitTerms();
+  const { isSuperAdmin } = useUserRole(useAuthToken());
+  const cards = isSuperAdmin ? [...sections(terms), usersSection] : sections(terms);
   return (
     <Page eyebrow="Рейтинг ППС" title="Панель администратора">
       <div className="rp-org-grid">
-        {sections(terms).map((sec) => (
+        {cards.map((sec) => (
           <Link key={sec.to} to={sec.to} className="rp-card rp-card--interactive rp-section-link">
             <div className="rp-card__body">
               <h2 className="rp-card__title">{sec.title}</h2>

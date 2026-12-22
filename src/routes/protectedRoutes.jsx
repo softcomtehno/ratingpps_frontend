@@ -13,6 +13,7 @@ import AdminExperts from '../pages/home/Admin/AdminExperts';
 import AdminYears from '../pages/home/Admin/AdminYears';
 import AdminTeacherQuestions from '../pages/home/Admin/AdminTeacherQuestions';
 import AdminPositions from '../pages/home/Admin/AdminPositions';
+import AdminUsers from '../pages/home/Admin/AdminUsers';
 import ExpertDashboard from '../pages/expert/ExpertDashboard';
 import DirectorInstitutePanel from '../pages/director/DirectorInstitutePanel';
 import DirectorAnswersPage from '../pages/director/DirectorAnswersPage';
@@ -40,6 +41,8 @@ const roleSpecificProtectedRoutes = [
   { path: '/admin/years', element: <AdminYears />, roles: ['admin'] },
   { path: '/admin/teacher-questions', element: <AdminTeacherQuestions />, roles: ['admin'] },
   { path: '/admin/positions', element: <AdminPositions />, roles: ['admin'] },
+  // Страница сама отказывает не суперадмину.
+  { path: '/admin/users', element: <AdminUsers />, roles: ['admin'] },
   { path: '/expert', element: <Navigate to="/expert/dashboard" replace />, roles: ['expert'] },
   { path: '/expert/dashboard', element: <ExpertDashboard />, roles: ['expert'] },
   { path: '/director', element: <Navigate to="/director/institute" replace />, roles: ['director'] },
