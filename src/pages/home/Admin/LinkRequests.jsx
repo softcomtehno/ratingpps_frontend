@@ -4,6 +4,9 @@ import api from "../../../services/api";
 import { Alert, ConfirmButton, Modal } from "../../../components/ui";
 import { shownEmail } from "./shownEmail";
 
+// Подписи прав содержат запятые, поэтому разделяются точкой с запятой.
+const rightsOf = (candidate) => (candidate.rights ?? []).join("; ");
+
 const date = (value) => new Date(value).toLocaleDateString("ru-RU");
 
 // Заявки на связь: человек из Bilimtrack похож на несвязанный аккаунт рейтинга,
@@ -67,6 +70,7 @@ function LinkRequests({ onResolved }) {
                   <div className="rp-list-card__main">
                     <div className="rp-list-card__title">{candidate.fullName}</div>
                     <div className="rp-list-card__sub">{shownEmail(candidate.email)} · Наград: {candidate.answers}</div>
+                    {rightsOf(candidate) && <div className="rp-list-card__sub">Права: {rightsOf(candidate)}</div>}
                   </div>
                   <div className="rp-list-card__aside">
                     <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" disabled={busy} onClick={() => setLinking({ request, candidate })}>
@@ -112,6 +116,9 @@ function LinkRequests({ onResolved }) {
             <strong>{linking.request.fullName}</strong> из Bilimtrack получит аккаунт рейтинга{" "}
             <strong>{linking.candidate.fullName}</strong> ({shownEmail(linking.candidate.email)}), наград: {linking.candidate.answers}.
           </p>
+          {rightsOf(linking.candidate) && (
+            <Alert kind="warning">Вместе с наградами перейдут права: {rightsOf(linking.candidate)}.</Alert>
+          )}
           <Alert kind="warning">Это действие нельзя отменить на этой странице.</Alert>
         </Modal>
       )}

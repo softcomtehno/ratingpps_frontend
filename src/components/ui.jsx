@@ -221,7 +221,12 @@ export function Modal({ title, onClose, children, footer }) {
   }, [onClose]);
 
   return (
-    <div className="rp-modal rp-root" onMouseDown={(e) => { if (e.target === e.currentTarget && e.detail <= 1) onClose(); }}>
+    <div className="rp-modal rp-root" onMouseDown={(e) => {
+      if (e.target !== e.currentTarget) return;
+      // Нажатие по фону не должно уводить фокус из окна.
+      e.preventDefault();
+      if (e.detail <= 1) onClose();
+    }}>
       <div ref={dialogRef} tabIndex={-1} className="rp-modal__dialog rp-card" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
         <div className="rp-card__head">
           <h2 className="rp-card__title">{title}</h2>

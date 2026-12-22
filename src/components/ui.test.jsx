@@ -64,9 +64,11 @@ describe('Modal', () => {
     render(page(true, onClose));
     const backdrop = screen.getByRole('dialog').parentElement;
 
-    fireEvent.mouseDown(backdrop, { detail: 2 });
+    // false: действие браузера отменено, фокус остаётся в окне
+    expect(fireEvent.mouseDown(backdrop, { detail: 2 })).toBe(false);
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.mouseDown(backdrop, { detail: 1 });
+    expect(fireEvent.mouseDown(backdrop, { detail: 1 })).toBe(false);
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(fireEvent.mouseDown(screen.getByLabelText('Поле'))).toBe(true);
   });
 });

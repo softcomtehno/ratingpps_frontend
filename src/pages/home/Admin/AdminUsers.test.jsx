@@ -326,3 +326,30 @@ describe('page «Пользователи»: чужие роли и справо
     expect(screen.getByRole('option', { name: 'МУИТ' })).toBeInTheDocument();
   });
 });
+
+describe('заявки на связь: права кандидата', () => {
+  const rights = ['Суперадмин', 'Директор: Институт ИТ, МУИТ'];
+  const openWith = async (candidate) => {
+    answers['/api/admin/link-requests'] = [{ ...request, candidates: [{ ...request.candidates[0], ...candidate }] }];
+    show(<AdminUsers />);
+    await screen.findByText('old@x.kg · Наград: 12');
+  };
+
+  it('показывает права рядом с кандидатом и предупреждает при связывании', async () => {
+    await openWith({ rights });
+    expect(screen.getByText('Права: Суперадмин; Директор: Институт ИТ, МУИТ')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Связать' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Вместе с наградами перейдут права: Суперадмин; Директор: Институт ИТ, МУИТ.');
+  });
+
+  it.each([[{ rights: [] }], [{}]])('без прав ничего о них не пишет %j', async (candidate) => {
+    await openWith(candidate);
+    fireEvent.click(screen.getByRole('button', { name: 'Связать' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/права/i);
+  });
+});
