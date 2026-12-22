@@ -59,6 +59,16 @@ describe('start of sign-in through Bilimtrack', () => {
     expect(target().href).toMatch(/^http:\/\/localhost:3000\/pps-login\?state=/);
   });
 
+  it('asks to allow storage and goes nowhere when sessionStorage is blocked', () => {
+    const refuse = () => { throw new DOMException('blocked', 'SecurityError'); };
+    vi.stubGlobal('sessionStorage', { getItem: refuse, setItem: refuse, removeItem: refuse });
+
+    open('/login/bilimtrack');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Разрешите хранение данных в браузере');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('is treated as an auth page', () => {
     expect(isAuthPage('/login/bilimtrack')).toBe(true);
   });

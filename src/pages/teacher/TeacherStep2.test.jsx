@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import api from '../../services/api';
 import { chooseOption } from '../../test/chooseOption';
 import TeacherStep2 from './TeacherStep2';
+import { fakeApi } from '../../test/fakeApi';
+import { setToken } from '../../services/auth';
 
 vi.mock('../../components/NavBar', () => ({ default: () => null }));
 
@@ -18,7 +20,10 @@ const answers = {
 
 const optionIn = (trigger, value) => trigger.parentElement.querySelector(`select option[value="${value}"]`);
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+const adapter = api.defaults.adapter;
+
+beforeEach(() => localStorage.setItem('token', 'mine'));
+afterEach(() => { cleanup(); vi.restoreAllMocks(); api.defaults.adapter = adapter; localStorage.clear(); });
 
 const choose = async (label, value) => {
   const select = screen.getByLabelText(label);
@@ -145,5 +150,90 @@ describe('profile of somebody who came from Bilimtrack', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить профиль');
     expect(screen.queryByRole('button', { name: /Сохранить/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('profile when something goes wrong', () => {
+  const workplace = (organizationId, instituteId, regular) => ({
+    organization: { id: organizationId }, institute: { id: instituteId }, position: { id: organizationId * 100 }, regular,
+  });
+  const me = {
+    firstName: 'Тест', lastName: 'Тестов', teacherOrganizations: [workplace(2, 20, false)],
+  };
+
+  const server = (overrides = {}) => fakeApi({
+    'get /api/me': () => [200, me],
+    'put /api/me/registration-step2': () => [200, {}],
+    ...Object.fromEntries(Object.entries(answers).filter(([url]) => url !== '/api/me').map(([url, data]) => [`get ${url}`, () => [200, data]])),
+    ...overrides,
+  });
+
+  const open = () => render(
+    <MemoryRouter initialEntries={['/teacher/step2']}>
+      <Routes>
+        <Route path="/teacher/step2" element={<TeacherStep2 />} />
+        <Route path="/private_office" element={<p>кабинет</p>} />
+        <Route path="/Authorization" element={<p>авторизация</p>} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  const save = () => fireEvent.click(screen.getByRole('button', { name: /Сохранить и продолжить/ }));
+  const sent = (calls) => JSON.parse(calls.find((c) => c.method === 'put').data);
+
+  it('sends a workplace back intact when its lists fail to load, and says so', async () => {
+    const calls = server({
+      'get /api/organizations/2/institutes': () => [500, {}],
+      'get /api/organizations/2/positions': () => [500, {}],
+    });
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить список подразделений: МУИТ');
+    save();
+
+    expect(await screen.findByText('кабинет')).toBeInTheDocument();
+    expect(sent(calls).workplaces).toEqual([{ organizationId: 2, instituteId: 20, positionId: 200, regular: false }]);
+  });
+
+  it('keeps the lists of other organizations when one fails', async () => {
+    server({
+      'get /api/me': () => [200, { ...me, teacherOrganizations: [workplace(2, 20, true), workplace(3, 30, false)] }],
+      'get /api/organizations/3/institutes': () => [500, {}],
+    });
+    open();
+
+    await screen.findByRole('alert');
+    const unit = screen.getByLabelText(/^Институт/);
+    await waitFor(() => expect(optionIn(unit, '20')).not.toBeNull());
+    expect(screen.getByRole('alert')).toHaveTextContent('КИТЭ');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('МУИТ');
+  });
+
+  it('starts over with the profile of the new account when the token changes', async () => {
+    let current = me;
+    const calls = server({ 'get /api/me': () => [200, current] });
+    open();
+    expect(await screen.findByLabelText(/Фамилия/)).toHaveValue('Тестов');
+
+    current = { firstName: 'Другой', lastName: 'Человек', teacherOrganizations: [workplace(3, 30, true)] };
+    act(() => setToken('theirs'));
+
+    await waitFor(() => expect(screen.getByLabelText(/Фамилия/)).toHaveValue('Человек'));
+    expect(screen.getAllByLabelText(/Учреждение/)).toHaveLength(1);
+    save();
+    await screen.findByText('кабинет');
+    expect(sent(calls).workplaces).toEqual([{ organizationId: 3, instituteId: 30, positionId: 300, regular: true }]);
+  });
+
+  it.each([
+    ['the session has expired', 'mine'],
+    ['nobody is signed in', null],
+  ])('leads to /Authorization when %s', async (_, token) => {
+    if (!token) localStorage.clear();
+    server({ 'get /api/me': () => [401, {}] });
+
+    open();
+
+    expect(await screen.findByText('авторизация')).toBeInTheDocument();
   });
 });

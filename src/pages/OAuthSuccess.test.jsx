@@ -38,6 +38,9 @@ const open = (url) => {
 
 const callback = '/oauth-success?code=abc&state=s1';
 
+const refuse = () => { throw new DOMException('blocked', 'SecurityError'); };
+const blocked = { getItem: refuse, setItem: refuse, removeItem: refuse };
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -91,6 +94,46 @@ describe('return from Bilimtrack', () => {
     expect(screen.queryByText('кабинет')).not.toBeInTheDocument();
     expect(calls).toHaveLength(0);
     expect(localStorage.getItem('token')).toBe(token);
+  });
+
+  it('shows the same screen after F5, not the current cabinet', async () => {
+    localStorage.setItem('token', 'old');
+    const calls = server();
+    open('/oauth-success?code=abc&state=other');
+    await screen.findByRole('alert');
+    expect(window.location.search).toBe('?code=abc&state=other');
+    cleanup();
+
+    open(window.location.pathname + window.location.search);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка для входа устарела');
+    expect(screen.queryByText('кабинет')).not.toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('removes a consumed code from the address', async () => {
+    localStorage.setItem('token', 'old');
+    sessionStorage.setItem('bilimtrack_used_state', 'used');
+    server();
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+
+    open('/oauth-success?code=abc&state=used');
+
+    await screen.findByText('кабинет');
+    expect(replaceState.mock.calls.some((c) => c[2] === '/oauth-success')).toBe(true);
+    replaceState.mockRestore();
+  });
+
+  it('asks to allow storage and sends nothing when sessionStorage is blocked', async () => {
+    const calls = server();
+    vi.stubGlobal('sessionStorage', blocked);
+
+    open(callback);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Разрешите хранение данных в браузере');
+    expect(calls).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Разрешите хранение данных в браузере');
   });
 
   it('restarts the flow on «Войти заново»', async () => {

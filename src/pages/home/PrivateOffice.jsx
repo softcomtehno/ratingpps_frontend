@@ -55,9 +55,6 @@ function PrivateOffice() {
       }
     };
     loadDictionaries();
-    api.get("/api/me")
-      .then((r) => mounted && setLinked(Boolean(r.data?.linked)))
-      .catch(() => {});
     return () => { mounted = false; };
   }, []);
 
@@ -115,6 +112,13 @@ function PrivateOffice() {
   }, [editValues.institutes]);
 
   useEffect(() => {
+    let active = true;
+    setLinked(false);
+    if (token) {
+      api.get("/api/me")
+        .then((r) => active && setLinked(Boolean(r.data?.linked)))
+        .catch(() => {});
+    }
     const load = async () => {
       setLoading(true);
       setError(null);
@@ -136,6 +140,7 @@ function PrivateOffice() {
       }
     };
     load();
+    return () => { active = false; };
   }, [token]);
 
   const handleBack = useCallback(() => {

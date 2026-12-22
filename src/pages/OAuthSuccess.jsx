@@ -31,8 +31,6 @@ export default function OAuthSuccess() {
     let result;
 
     if (code) {
-      // Одноразовый код не должен оставаться в адресе и истории.
-      window.history.replaceState(window.history.state, "", window.location.pathname);
       result = finishBilimtrackLogin(code, searchParams.get("state"));
     } else if (token) {
       result = finishTokenLogin(token);
@@ -47,6 +45,14 @@ export default function OAuthSuccess() {
     return () => { active = false; };
   }, [searchParams, navigate]);
 
+  const retry = () => {
+    try {
+      restartBilimtrackLogin();
+    } catch (err) {
+      setError(err);
+    }
+  };
+
   return (
     <div className="rp-page rp-root rp-center">
       <div className="rp-card">
@@ -56,7 +62,7 @@ export default function OAuthSuccess() {
             <>
               <Alert kind="error">{error.message}</Alert>
               {searchParams.get("code") && (
-                <button type="button" className="rp-btn rp-btn--primary rp-btn--block" onClick={restartBilimtrackLogin}>
+                <button type="button" className="rp-btn rp-btn--primary rp-btn--block" onClick={retry}>
                   {error.restart ? "Войти заново" : "Повторить"}
                 </button>
               )}

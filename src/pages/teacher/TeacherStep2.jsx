@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
+import useAuthToken from '../../hooks/useAuthToken';
 import api from '../../services/api';
 import NavBar from '../../components/NavBar';
 import useOrganizationLists from '../../hooks/useOrganizationLists';
@@ -8,11 +9,21 @@ import { unitTerms } from '../../utils/terms';
 import Select from "../../components/Select";
 
 export default function TeacherStep2() {
+  const token = useAuthToken();
+  // 401 стирает токен, поэтому истёкшая сессия тоже уходит на вход.
+  if (!token) return <Navigate to="/Authorization" replace />;
+  // key: при смене аккаунта форма начинается заново и чужие места не сохранить.
+  return <ProfileForm key={token} />;
+}
+
+function ProfileForm() {
   const navigate = useNavigate();
 
   // Справочники
   const [organizations, setOrganizations] = useState([]);
   const [institutes, setInstitutes] = useState({}); // { orgId: [inst] }
+  const [failedUnits, setFailedUnits] = useState([]); // orgId без списка подразделений
+  const [organizationsError, setOrganizationsError] = useState(false);
 
   // Поля формы
   const [firstName, setFirstName] = useState('');
@@ -36,7 +47,8 @@ export default function TeacherStep2() {
     let mounted = true;
 
     api.get('/api/organizations')
-      .then(r => mounted && setOrganizations(r.data));
+      .then(r => mounted && setOrganizations(r.data))
+      .catch(() => mounted && setOrganizationsError(true));
 
     api.get('/api/me')
       .then(({ data }) => {
@@ -67,21 +79,16 @@ export default function TeacherStep2() {
   }, []);
 
   // Подгрузка институтов для выбранных организаций
-  const loadInstitutes = async (wps) => {
+  const loadInstitutes = (wps) => {
     const orgIds = [...new Set(wps.map(w => w.organizationId).filter(Boolean))];
-    if (orgIds.length === 0) {
-      setInstitutes({});
-      return;
-    }
-    const data = await Promise.all(
-      orgIds.map(orgId =>
-        api.get(`/api/organizations/${orgId}/institutes`)
-          .then(r => ({ orgId, list: r.data }))
-      )
+    orgIds.forEach(orgId =>
+      api.get(`/api/organizations/${orgId}/institutes`)
+        .then(r => {
+          setInstitutes(prev => ({ ...prev, [orgId]: r.data }));
+          setFailedUnits(prev => prev.filter(id => id !== orgId));
+        })
+        .catch(() => setFailedUnits(prev => [...new Set([...prev, orgId])]))
     );
-    const map = {};
-    data.forEach(({ orgId, list }) => map[orgId] = list);
-    setInstitutes(map);
   };
 
   // Управление workplaces
@@ -156,6 +163,10 @@ export default function TeacherStep2() {
     }
   };
 
+  const failedNames = failedUnits
+    .filter(id => workplaces.some(w => w.organizationId === id))
+    .map(id => organizations.find(o => String(o.id) === id)?.name ?? `№ ${id}`);
+
   const linked = Boolean(profile?.linked);
   // Пустые имя и фамилию оставляем доступными, иначе форму не отправить.
   const nameLocked = (field) => linked && Boolean(profile[field]);
@@ -180,6 +191,10 @@ export default function TeacherStep2() {
 
         {loadError && <Alert kind="error">Не удалось загрузить профиль. Обновите страницу.</Alert>}
         {!loadError && !profile && <Loading />}
+        {organizationsError && <Alert kind="error">Не удалось загрузить список организаций. Обновите страницу.</Alert>}
+        {failedNames.length > 0 && (
+          <Alert kind="error">Не удалось загрузить список подразделений: {failedNames.join(', ')}. Обновите страницу.</Alert>
+        )}
 
         {profile && (
         <form onSubmit={handleSubmit} className="rp-card">

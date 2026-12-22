@@ -20,6 +20,19 @@ const baseUrl = (from) => (
   import.meta.env.VITE_BILIMTRACK_URL || (from === 'com' ? 'https://bilimtrack.com' : 'https://bilimtrack.kg')
 ).replace(/\/+$/, '');
 
+// Хранилище может быть запрещено в браузере: тогда state не проверить и вход
+// не продолжаем.
+function storage(action) {
+  try {
+    return action(window.sessionStorage);
+  } catch {
+    throw new Error('Разрешите хранение данных в браузере');
+  }
+}
+
+// Одноразовый код не должен оставаться в адресе и истории.
+const hideCallbackParams = () => window.history.replaceState(window.history.state, '', window.location.pathname);
+
 function randomState() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -27,26 +40,38 @@ function randomState() {
 
 export function startBilimtrackLogin(from) {
   const state = randomState();
-  sessionStorage.setItem(STATE_KEY, state);
-  sessionStorage.setItem(FROM_KEY, from === 'com' ? 'com' : 'kg');
+  storage((s) => {
+    s.setItem(STATE_KEY, state);
+    s.setItem(FROM_KEY, from === 'com' ? 'com' : 'kg');
+  });
   // replace: кнопка «Назад» не должна снова запускать вход.
   window.location.replace(`${baseUrl(from)}/pps-login?state=${state}`);
 }
 
-export const restartBilimtrackLogin = () => startBilimtrackLogin(sessionStorage.getItem(FROM_KEY));
+export const restartBilimtrackLogin = () => startBilimtrackLogin(storage((s) => s.getItem(FROM_KEY)));
 
 async function exchange(code, state) {
   // Повторная загрузка или «Назад» после удачного входа: ошибка не нужна.
-  if (state && state === sessionStorage.getItem(USED_STATE_KEY) && getToken()) return '/private_office';
+  if (state && state === storage((s) => s.getItem(USED_STATE_KEY)) && getToken()) {
+    hideCallbackParams();
+    return '/private_office';
+  }
 
-  const expected = sessionStorage.getItem(STATE_KEY);
-  sessionStorage.removeItem(STATE_KEY);
+  const expected = storage((s) => {
+    const value = s.getItem(STATE_KEY);
+    s.removeItem(STATE_KEY);
+    return value;
+  });
 
   // Чужая ссылка: не пускаем в кабинет и вошедшего, на общем компьютере
   // это был бы кабинет предыдущего человека.
   if (!state || state !== expected) {
     throw Object.assign(new Error('Ссылка для входа устарела'), { restart: true });
   }
+
+  // Параметры убираем только отсюда: на экране отказа они остаются, чтобы F5
+  // не привёл в кабинет текущего аккаунта.
+  hideCallbackParams();
 
   let token;
   try {
@@ -56,7 +81,11 @@ async function exchange(code, state) {
     throw new Error(ERRORS[err.response?.status] ?? 'Не удалось войти. Попробуйте ещё раз.');
   }
 
-  sessionStorage.setItem(USED_STATE_KEY, state);
+  try {
+    sessionStorage.setItem(USED_STATE_KEY, state);
+  } catch {
+    // state уже проверен; без отметки повторная загрузка покажет «устарела»
+  }
   // Мог войти другой человек: выбор организации прежнего не переносим.
   setOrganizationId(null);
   setToken(token);
