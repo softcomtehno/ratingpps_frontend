@@ -41,8 +41,6 @@
 .rp-btn--danger:hover:not(:disabled) { background: var(--danger-strong); color: var(--surface); }
 .rp-btn--danger-soft { background: var(--danger-bg-strong); color: var(--danger-strong); }
 .rp-btn--danger-soft:hover:not(:disabled) { background: var(--danger-border); }
-.rp-btn--google { background: var(--blue-fill); color: var(--on-solid); }
-.rp-btn--google:hover:not(:disabled) { background: var(--blue-fill-hover); }
 .rp-btn__spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: rp-spin .7s linear infinite; box-sizing: border-box; }
 /* Button group: segmented actions sharing one outline */
 .rp-btn-group { display: inline-flex; }
