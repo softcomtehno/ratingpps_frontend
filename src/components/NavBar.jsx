@@ -8,7 +8,7 @@ import { loadRole } from "../services/role";
 import { unitTerms } from "../utils/terms";
 
 // Logo lives in /public; the file name has a space, so encode it for the URL
-const LOGO_SRC = encodeURI("/logo Int.png");
+const LOGO_SRC = "/logo.png";
 
 // Burger menu items per role. "Авторизация" goes last, after a separator.
 const menuByRole = {
