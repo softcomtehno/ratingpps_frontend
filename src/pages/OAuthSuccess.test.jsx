@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import api from '../services/api';
 import { fakeApi } from '../test/fakeApi';
@@ -246,15 +246,15 @@ describe('return from Bilimtrack', () => {
   });
 });
 
-describe('return from Google', () => {
-  it('still accepts the token and forgets the previous organization', async () => {
+describe('a token in the address', () => {
+  it('signs nobody in', async () => {
     localStorage.setItem('organizationId', '3');
     server();
 
-    open('/oauth-success?token=google');
+    open('/oauth-success?token=foreign');
 
-    expect(await screen.findByText('кабинет')).toBeInTheDocument();
-    expect(localStorage.getItem('token')).toBe('google');
-    expect(localStorage.getItem('organizationId')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Выполняется вход')).not.toBeInTheDocument());
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(localStorage.getItem('organizationId')).toBe('3');
   });
 });

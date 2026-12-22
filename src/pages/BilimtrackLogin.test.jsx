@@ -75,13 +75,12 @@ describe('start of sign-in through Bilimtrack', () => {
 });
 
 describe('sign-in buttons', () => {
-  it('offers Bilimtrack first and Google second', () => {
+  it('offers only Bilimtrack', () => {
     render(<MemoryRouter><Authorization /></MemoryRouter>);
 
     const bilimtrack = screen.getByRole('link', { name: 'Войти через Bilimtrack' });
-    const google = screen.getByRole('button', { name: 'Войти через Google' });
     expect(bilimtrack).toHaveAttribute('href', '/login/bilimtrack');
     expect(bilimtrack).toHaveClass('rp-btn--primary');
-    expect(bilimtrack.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/google/i)).not.toBeInTheDocument();
   });
 });

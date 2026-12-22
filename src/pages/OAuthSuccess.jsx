@@ -1,23 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import api from "../services/api";
-import { getToken, setToken } from "../services/auth";
-import { setOrganizationId } from "../services/organization";
-import { cabinetPath } from "../services/profile";
+import { getToken } from "../services/auth";
 import { finishBilimtrackLogin, restartBilimtrackLogin } from "../services/bilimtrack";
 import { Alert, Loading } from "../components/ui";
-
-// Вход по токену в адресе (Google).
-async function finishTokenLogin(token) {
-  setOrganizationId(null);
-  setToken(token);
-  try {
-    const { data } = await api.get("/api/me");
-    return cabinetPath(data);
-  } catch (err) {
-    throw new Error(`Ошибка /api/me: ${err.response?.status} ${err.response?.data?.message}`);
-  }
-}
 
 export default function OAuthSuccess() {
   const navigate = useNavigate();
@@ -26,14 +11,11 @@ export default function OAuthSuccess() {
 
   useEffect(() => {
     let active = true;
-    const token = searchParams.get("token");
     const code = searchParams.get("code");
     let result;
 
     if (code) {
       result = finishBilimtrackLogin(code, searchParams.get("state"));
-    } else if (token) {
-      result = finishTokenLogin(token);
     } else {
       result = Promise.resolve(getToken() ? "/private_office" : "/");
     }
