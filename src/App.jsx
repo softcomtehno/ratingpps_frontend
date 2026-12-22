@@ -9,6 +9,7 @@ import Registration from './pages/home/Registration';
 import UserInfo from './pages/home/UserInfo';
 import TeacherStep2 from './pages/teacher/TeacherStep2';
 import OAuthSuccess from './pages/OAuthSuccess';
+import BilimtrackLogin from './pages/BilimtrackLogin';
 import OrganizationPage from './pages/OrganizationPage';
 import OrganizationTeachersPage from './pages/OrganizationTeachersPage';
 import OrganizationInstitutesPage from './pages/OrganizationInstitutesPage';
@@ -27,6 +28,7 @@ function App() {
         <Route path="/Registration" element={<Registration />} />
         <Route path="/user/:id" element={<UserInfo />} />
         <Route path="/teacher/step2" element={<TeacherStep2 />} />
+        <Route path="/login/bilimtrack" element={<BilimtrackLogin />} />
         <Route path="/oauth-success" element={<OAuthSuccess />} />
         <Route path="/organization/:id" element={<OrganizationPage />} />
         <Route path="/organization/:id/teachers" element={<OrganizationTeachersPage />} />

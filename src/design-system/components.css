@@ -525,6 +525,8 @@ a.rp-person__name:hover { color: var(--brand-ink); text-decoration: underline; t
 .rp-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: var(--space-4); background: rgba(15, 23, 42, .55); overflow-y: auto; }
 .rp-modal__dialog { width: 100%; max-width: 440px; box-shadow: var(--shadow-xl); overflow: visible; }
 .rp-modal__dialog.rp-modal__dialog--wide { max-width: 640px; }
+/* фокус получает само окно при открытии, рамка ему не нужна */
+.rp-modal__dialog:focus { outline: none; }
 .rp-org-card__placeholder { display: grid; place-items: center; color: var(--navy-700); font: 700 28px/1 var(--font-sans); }
 .rp-split { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: var(--space-5); align-items: start; }
 .rp-split__main { min-width: 0; }

@@ -5,7 +5,7 @@ import useUserRole from "../hooks/useUserRole";
 
 export default function PrivateRoute({ allowedRoles = [], children }) {
   const token = useAuthToken();
-  const { role, loading } = useUserRole(token);
+  const { roles, loading } = useUserRole(token);
 
   if (!token) {
     return <Navigate to="/Authorization" replace />;
@@ -15,7 +15,7 @@ export default function PrivateRoute({ allowedRoles = [], children }) {
     return <div style={{ padding: 20, textAlign: "center" }}>Проверка входа...</div>;
   }
 
-  if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
+  if (allowedRoles.length > 0 && !allowedRoles.some((role) => roles.includes(role))) {
     return <Navigate to="/Authorization" replace />;
   }
 

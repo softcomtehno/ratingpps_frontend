@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import api, { API_BASE_URL } from "../../services/api";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Page } from "../../components/ui";
 import { clearToken, getToken, setToken } from "../../services/auth";
+import { setOrganizationId } from "../../services/organization";
+import { cabinetPath } from "../../services/profile";
 
 function Authorization() {
   const [isLoggedIn, setIsLoggedIn] = useState(!!getToken());
@@ -13,15 +15,14 @@ function Authorization() {
     const token = searchParams.get("token");
     if (!token) return;
 
+    setOrganizationId(null);
     setToken(token);
     setIsLoggedIn(true);
 
     api
       .get("/api/me")
       .then((res) => {
-        const t = res.data;
-        if (!t.firstName || !t.teacherOrganizations?.length) navigate("/teacher/step2");
-        else navigate("/private_office");
+        navigate(cabinetPath(res.data));
       })
       .catch(() => navigate("/"));
   }, [searchParams, navigate]);
@@ -42,7 +43,10 @@ function Authorization() {
         <div className="rp-card__body rp-stack">
           {!isLoggedIn ? (
             <>
-              <p className="rp-muted-text">Вход в систему осуществляется через Google-аккаунт.</p>
+              <p className="rp-muted-text">Преподаватели входят с аккаунтом Bilimtrack.</p>
+              <Link to="/login/bilimtrack" className="rp-btn rp-btn--primary rp-btn--lg rp-btn--block">
+                Войти через Bilimtrack
+              </Link>
               <button onClick={googleLogin} className="rp-btn rp-btn--google rp-btn--lg rp-btn--block" type="button">
                 Войти через Google
               </button>

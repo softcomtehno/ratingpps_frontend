@@ -9,7 +9,8 @@ import DirectorPrivateOffice from '../director/DirectorPrivateOffice';
 vi.mock('../../components/NavBar', () => ({ default: () => null }));
 vi.mock('../../components/StageNav', () => ({ default: () => null }));
 vi.mock('../../components/DirectorStageNav', () => ({ default: () => null }));
-vi.mock('../../hooks/useAuthToken', () => ({ default: () => 'token' }));
+const auth = vi.hoisted(() => ({ token: 'token' }));
+vi.mock('../../hooks/useAuthToken', () => ({ default: () => auth.token }));
 vi.mock('../../hooks/useUserRole', () => ({ default: () => ({ organization: { id: 3, type: 'college' } }) }));
 
 const workplace = (organizationId, organizationName, organizationType, instituteId, instituteName, positionId, positionName) =>
@@ -32,7 +33,7 @@ const answers = {
 
 const optionIn = (trigger, value) => trigger.parentElement.querySelector(`select option[value="${value}"]`);
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); auth.token = 'token'; });
 
 describe.each([['teacher', PrivateOffice], ['head of a unit', DirectorPrivateOffice]])('profile of a %s', (_, Office) => {
   it('shows and saves the position of each workplace', async () => {
@@ -51,5 +52,45 @@ describe.each([['teacher', PrivateOffice], ['head of a unit', DirectorPrivateOff
 
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1].institutes.map((i) => i.positionId)).toEqual([201, 300]);
+  });
+});
+
+describe('name of an account linked to Bilimtrack', () => {
+  const edit = async (me) => {
+    vi.spyOn(api, 'get').mockImplementation((url) => Promise.resolve({ data: url === '/api/me' ? me : answers[url] }));
+    render(<MemoryRouter><PrivateOffice /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Редактировать' }));
+  };
+
+  it('is read-only and says where to change it', async () => {
+    await edit({ linked: true });
+
+    await waitFor(() => expect(screen.getByLabelText(/Фамилия/)).toHaveAttribute('readonly'));
+    expect(screen.getByLabelText(/^Имя/)).toHaveAttribute('readonly');
+    expect(screen.getByLabelText(/Отчество/)).toHaveAttribute('readonly');
+    expect(screen.getByText('Меняется в Bilimtrack')).toBeInTheDocument();
+  });
+
+  it('is asked again for another account and forgotten until answered', async () => {
+    let me = Promise.resolve({ data: { linked: true } });
+    vi.spyOn(api, 'get').mockImplementation((url) => (url === '/api/me' ? me : Promise.resolve({ data: answers[url] })));
+    const view = () => <MemoryRouter><PrivateOffice /></MemoryRouter>;
+    const { rerender } = render(view());
+    fireEvent.click(await screen.findByRole('button', { name: 'Редактировать' }));
+    await screen.findByText('Меняется в Bilimtrack');
+
+    me = new Promise(() => {});
+    auth.token = 'other';
+    rerender(view());
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Редактировать' }));
+    expect(screen.queryByText('Меняется в Bilimtrack')).not.toBeInTheDocument();
+  });
+
+  it('stays editable otherwise (also on an older backend)', async () => {
+    await edit({});
+
+    expect(screen.getByLabelText(/Фамилия/)).not.toHaveAttribute('readonly');
+    expect(screen.queryByText('Меняется в Bilimtrack')).not.toBeInTheDocument();
   });
 });
