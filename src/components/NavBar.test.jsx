@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor, renderHook } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, renderHook, act } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import api from '../services/api';
 import useUserRole from '../hooks/useUserRole';
 import NavBar from './NavBar';
 import PrivateRoute from './PrivateRoute';
 
-vi.mock('../hooks/useAuthToken', () => ({ default: () => 'jwt' }));
+const auth = vi.hoisted(() => ({ token: 'jwt' }));
+vi.mock('../hooks/useAuthToken', () => ({ default: () => auth.token }));
 vi.mock('../hooks/useTheme', () => ({ default: () => ['light', () => {}] }));
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); auth.token = 'jwt'; localStorage.clear(); vi.restoreAllMocks(); });
 
 // Как бэкенд: админ считается только для организации из заголовка.
 const adminOfFirst = () => vi.spyOn(api, 'get').mockImplementation((url, config) => {
@@ -79,5 +80,22 @@ describe('роли в выбранной организации', () => {
 
     expect(await screen.findByText('private page')).toBeInTheDocument();
     expect(localStorage.getItem('organizationId')).toBe('1');
+  });
+});
+
+describe('смена входа', () => {
+  it('не даёт запоздавшему ответу прежнего входа заменить меню', async () => {
+    let late;
+    const get = vi.spyOn(api, 'get').mockImplementationOnce(() => new Promise((resolve) => { late = resolve; }));
+    get.mockResolvedValue({ data: { roles: ['teacher'], organizations: [] } });
+    const view = render(<MemoryRouter><NavBar /></MemoryRouter>);
+    auth.token = 'other';
+    view.rerender(<MemoryRouter><NavBar /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть меню' }));
+    await screen.findByRole('link', { name: 'Личный кабинет' });
+
+    await act(async () => late({ data: { roles: ['admin'], organizations: [] } }));
+
+    expect(screen.queryByRole('link', { name: 'Админ Панель' })).not.toBeInTheDocument();
   });
 });

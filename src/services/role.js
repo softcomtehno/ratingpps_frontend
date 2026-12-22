@@ -1,4 +1,5 @@
 import api from './api';
+import { getToken } from './auth';
 import { reconcileOrganization } from './organization';
 
 /**
@@ -7,7 +8,10 @@ import { reconcileOrganization } from './organization';
  * приведён в порядок, запрос с выбранной организацией.
  */
 export async function loadRole() {
+  const token = getToken();
   const { data } = await api.get('/api/get/role', { skipOrganization: true });
+  // Пока шёл запрос, вошли под другим аккаунтом: его выбор не трогаем.
+  if (getToken() !== token) return data;
   const chosen = reconcileOrganization(data?.organizations ?? []);
   if (!chosen) return data;
   return (await api.get('/api/get/role')).data;

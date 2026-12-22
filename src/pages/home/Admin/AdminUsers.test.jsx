@@ -272,3 +272,57 @@ describe('page «Пользователи»: надёжность', () => {
     expect(document.body.textContent).not.toContain('users.invalid');
   });
 });
+
+describe('page «Пользователи»: чужие роли и справочник', () => {
+  const other = { ...person, id: 8, fullName: 'Петров Пётр', email: 'p@x.kg', adminOrganizationIds: [] };
+  const rowButton = (name) => screen.getByRole('button', { name: `Роли: ${name}`, hidden: true });
+  const bodyOf = (id) => ({ isSuperAdmin: false, adminOrganizationIds: id, directorInstituteIds: [], expert: null });
+
+  beforeEach(() => { answers['/api/admin/users'] = { items: [person, other], total: 2 }; });
+
+  it('не переносит отметки одного человека на другого', async () => {
+    const put = vi.spyOn(api, 'put').mockResolvedValue({ data: other });
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'МУИТ' }));
+
+    fireEvent.click(rowButton('Петров Пётр'));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Петров Пётр');
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    expect(put).toHaveBeenCalledWith('/api/admin/users/8/roles', bodyOf([]), { skipOrganization: true });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('и во время сохранения', async () => {
+    const finish = [];
+    const put = vi.spyOn(api, 'put').mockImplementation(() => new Promise((resolve) => { finish.push(resolve); }));
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    fireEvent.click(rowButton('Петров Пётр'));
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
+    await act(async () => finish[0]({ data: person }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Петров Пётр');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(put).toHaveBeenLastCalledWith('/api/admin/users/8/roles', bodyOf([]), { skipOrganization: true });
+  });
+
+  it('предлагает повторить загрузку организаций', async () => {
+    let fail = true;
+    api.get.mockImplementation((url) =>
+      fail && url === '/api/organizations' ? Promise.reject(new Error('сеть')) : Promise.resolve({ data: answers[url] }));
+    show(<AdminUsers />);
+
+    expect(await screen.findByText('Петров Пётр')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Не удалось загрузить организации');
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByLabelText('Организация'));
+    expect(screen.getByRole('option', { name: 'МУИТ' })).toBeInTheDocument();
+  });
+});

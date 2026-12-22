@@ -47,10 +47,12 @@ const NavBar = () => {
   const navRef = useRef(null);
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
       const before = getOrganizationId();
       try {
         const data = await loadRole();
+        if (!active) return;
         setRoles(rolesOf(data));
         setOrganizations(data?.organizations ?? []);
 
@@ -61,12 +63,14 @@ const NavBar = () => {
           window.location.reload();
         }
       } catch {
+        if (!active) return;
         setRoles([]);
         setOrganizations([]);
       }
     };
 
     load();
+    return () => { active = false; };
   }, [token]);
 
   // Close the dropdown on outside click or Escape

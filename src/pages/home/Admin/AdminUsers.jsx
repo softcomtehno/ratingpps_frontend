@@ -28,6 +28,8 @@ function Users() {
   const [organizationId, setOrganizationId] = useState("");
   const [page, setPage] = useState(1);
   const [organizations, setOrganizations] = useState([]);
+  const [organizationsError, setOrganizationsError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState(null); // { key, items, total }
   const [version, setVersion] = useState(0);
   const [error, setError] = useState("");
@@ -35,10 +37,11 @@ function Users() {
   const key = JSON.stringify([search, organizationId, page]);
 
   useEffect(() => {
+    setOrganizationsError("");
     api.get("/api/organizations", { skipOrganization: true })
       .then((res) => setOrganizations(res.data ?? []))
-      .catch((err) => setError(err.response?.data?.message ?? "Не удалось загрузить организации"));
-  }, []);
+      .catch((err) => setOrganizationsError(err.response?.data?.message ?? "Не удалось загрузить организации"));
+  }, [attempt]);
 
   useEffect(() => {
     if (query.trim() === search) return undefined;
@@ -91,6 +94,12 @@ function Users() {
         </div>
       </section>
 
+      {organizationsError && (
+        <>
+          <Alert kind="error">{organizationsError}</Alert>
+          <button type="button" className="rp-btn rp-btn--outline rp-btn--sm" onClick={() => setAttempt((n) => n + 1)}>Повторить</button>
+        </>
+      )}
       {error && <Alert kind="error">{error}</Alert>}
 
       {stale ? (
@@ -151,6 +160,7 @@ function Users() {
 
       {editing && (
         <UserRolesModal
+          key={editing.id}
           user={editing}
           organizations={organizations}
           isSelf={editing.email?.toLowerCase() === emailFromToken(token)}
