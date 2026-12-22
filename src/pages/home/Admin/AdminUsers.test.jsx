@@ -1,0 +1,180 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, within, act } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import api from '../../../services/api';
+import { chooseOption } from '../../../test/chooseOption';
+import Admin from './Admin';
+import AdminUsers from './AdminUsers';
+
+vi.mock('../../../components/NavBar', () => ({ default: () => null }));
+const session = vi.hoisted(() => ({ value: {}, token: '' }));
+vi.mock('../../../hooks/useAuthToken', () => ({ default: () => session.token }));
+vi.mock('../../../hooks/useUserRole', () => ({ default: () => session.value }));
+
+const jwt = (username) => `h.${btoa(JSON.stringify({ username }))}.s`;
+
+const orgs = [{ id: 1, name: 'Комтехно', type: 'college' }, { id: 2, name: 'МУИТ', type: 'university' }];
+const person = {
+  id: 7, fullName: 'Асанов Асан', email: 'asan@x.kg', linked: true,
+  organizations: [{ id: 2, name: 'МУИТ' }],
+  isSuperAdmin: false, adminOrganizationIds: [1], directorInstituteIds: [], expert: null,
+};
+const me = {
+  ...person, id: 1, fullName: 'Осмонов Тимур', email: 'me@x.kg', isSuperAdmin: true, adminOrganizationIds: [],
+};
+const request = {
+  id: 4, fullName: 'Бекова Айна', email: 'aina@bt.kg', createdAt: '2026-12-21T10:00:00+06:00',
+  candidates: [{ teacherId: 31, fullName: 'Бекова А.', email: 'old@x.kg', answers: 12 }],
+};
+
+let answers;
+
+beforeEach(() => {
+  session.value = { isSuperAdmin: true, loading: false };
+  session.token = jwt('me@x.kg');
+  answers = {
+    '/api/admin/users': { items: [person, me], total: 2 },
+    '/api/admin/link-requests': [],
+    '/api/organizations': orgs,
+    '/api/organizations/2/institutes': [{ id: 20, name: 'Институт ИТ' }],
+  };
+  vi.spyOn(api, 'get').mockImplementation((url) => Promise.resolve({ data: answers[url] }));
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+const show = (element) => render(<MemoryRouter>{element}</MemoryRouter>);
+const usersCalls = () => api.get.mock.calls.filter(([url]) => url === '/api/admin/users');
+const editRolesOf = async (name) =>
+  fireEvent.click(await screen.findByRole('button', { name: `Роли: ${name}` }));
+
+describe('admin panel', () => {
+  it('показывает карточку «Пользователи» только суперадмину', () => {
+    show(<Admin />);
+    expect(screen.getByRole('link', { name: /Пользователи/ })).toHaveAttribute('href', '/admin/users');
+    cleanup();
+
+    session.value = { isSuperAdmin: false, loading: false };
+    show(<Admin />);
+    expect(screen.queryByRole('link', { name: /Пользователи/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('page «Пользователи»', () => {
+  it('отказывает не суперадмину и ничего не запрашивает', () => {
+    session.value = { isSuperAdmin: false, loading: false };
+    show(<AdminUsers />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('только суперадминистратору');
+    expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it('ищет с задержкой 300 мс и фильтрует по организации', async () => {
+    show(<AdminUsers />);
+    await screen.findByText('Асанов Асан');
+    expect(usersCalls()[0][1]).toEqual({ params: { page: 1 }, skipOrganization: true });
+
+    vi.useFakeTimers();
+    fireEvent.change(screen.getByLabelText('Поиск'), { target: { value: 'асан' } });
+    await act(() => vi.advanceTimersByTimeAsync(299));
+    expect(usersCalls()).toHaveLength(1);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(usersCalls()).toHaveLength(2);
+    vi.useRealTimers();
+
+    chooseOption(screen.getByLabelText('Организация'), '2');
+    await waitFor(() => expect(usersCalls().at(-1)[1].params).toEqual({ search: 'асан', organizationId: '2', page: 1 }));
+  });
+
+  it('листает по 50 человек', async () => {
+    answers['/api/admin/users'] = { items: [person], total: 51 };
+    show(<AdminUsers />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Вперёд →' }));
+
+    await waitFor(() => expect(usersCalls().at(-1)[1].params.page).toBe(2));
+    expect(await screen.findByText('Страница 2 из 2')).toBeInTheDocument();
+  });
+
+  it('сохраняет роли одним запросом и обновляет строку', async () => {
+    const saved = { ...person, directorInstituteIds: [20], expert: { organizationId: 2, jobTitle: 'Библиотекарь' } };
+    const put = vi.spyOn(api, 'put').mockResolvedValue({ data: saved });
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+    const dialog = screen.getByRole('dialog');
+
+    // свои организации и уже назначенные
+    expect(within(dialog).getByRole('checkbox', { name: 'Комтехно' })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'МУИТ' })).not.toBeChecked();
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'МУИТ' }));
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'Институт ИТ' }));
+    chooseOption(within(dialog).getByLabelText('Эксперт в организации'), '2');
+    fireEvent.change(within(dialog).getByLabelText(/Название роли/), { target: { value: ' Библиотекарь ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledWith('/api/admin/users/7/roles', {
+      isSuperAdmin: false,
+      adminOrganizationIds: [1, 2],
+      directorInstituteIds: [20],
+      expert: { organizationId: 2, jobTitle: 'Библиотекарь' },
+    }, { skipOrganization: true });
+    expect(screen.getByText('Эксперт: Библиотекарь')).toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalledWith('/api/organizations/1/institutes', expect.anything());
+  });
+
+  it('блокирует снятие суперадмина с себя', async () => {
+    show(<AdminUsers />);
+    await editRolesOf('Осмонов Тимур');
+
+    expect(screen.getByRole('checkbox', { name: 'Суперадминистратор' })).toBeDisabled();
+    expect(screen.getByText('Снять суперадмина с себя нельзя.')).toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Отмена' }));
+    await editRolesOf('Асанов Асан');
+    expect(screen.getByRole('checkbox', { name: 'Суперадминистратор' })).toBeEnabled();
+  });
+
+  it('показывает ошибку сервера и не закрывает окно', async () => {
+    vi.spyOn(api, 'put').mockRejectedValue({ response: { data: { message: 'У эксперта есть корректировки баллов' } } });
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('У эксперта есть корректировки баллов');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('связывает заявку с выбранным аккаунтом', async () => {
+    answers['/api/admin/link-requests'] = [request];
+    const post = vi.spyOn(api, 'post').mockImplementation(() => {
+      answers['/api/admin/link-requests'] = [];
+      return Promise.resolve({ status: 204 });
+    });
+    show(<AdminUsers />);
+
+    expect(await screen.findByText('Бекова Айна')).toBeInTheDocument();
+    expect(screen.getByText('old@x.kg · Наград: 12')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Связать' }));
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Да, связать (наград: 12)' }));
+
+    await waitFor(() => expect(screen.queryByText('Бекова Айна')).not.toBeInTheDocument());
+    expect(post).toHaveBeenCalledWith('/api/admin/link-requests/4/resolve', { teacherId: 31 }, { skipOrganization: true });
+    expect(usersCalls()).toHaveLength(2);
+  });
+
+  it('создаёт новый аккаунт по заявке и показывает отказ сервера', async () => {
+    answers['/api/admin/link-requests'] = [request];
+    const post = vi.spyOn(api, 'post').mockRejectedValue({ response: { data: { message: 'Аккаунт уже связан' } } });
+    show(<AdminUsers />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Создать новый аккаунт' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Да, создать новый' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Аккаунт уже связан');
+    expect(post).toHaveBeenCalledWith('/api/admin/link-requests/4/resolve', { teacherId: null }, { skipOrganization: true });
+    expect(screen.getByText('Бекова Айна')).toBeInTheDocument();
+  });
+});

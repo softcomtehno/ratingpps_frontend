@@ -3,6 +3,7 @@ import api from '../services/api';
 import { Link, useLocation } from "react-router-dom";
 import useAuthToken from "../hooks/useAuthToken";
 import useTheme from "../hooks/useTheme";
+import { rolesOf } from "../hooks/useUserRole";
 import { getOrganizationId, reconcileOrganization, setOrganizationId } from "../services/organization";
 import { unitTerms } from "../utils/terms";
 
@@ -34,7 +35,7 @@ const barLinks = [
 ];
 
 const NavBar = () => {
-  const [role, setRole] = useState("visitor");
+  const [roles, setRoles] = useState([]);
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationIdState] = useState(getOrganizationId());
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,7 +53,7 @@ const NavBar = () => {
         // бэкенд отказал бы в самом запросе, который нужен, чтобы его поправить.
         const res = await api.get("/api/get/role", { skipOrganization: true });
         const available = res?.data?.organizations ?? [];
-        setRole(res?.data?.role ?? "visitor");
+        setRoles(rolesOf(res?.data));
         setOrganizations(available);
 
         const before = getOrganizationId();
@@ -63,7 +64,7 @@ const NavBar = () => {
           window.location.reload();
         }
       } catch {
-        setRole("visitor");
+        setRoles([]);
         setOrganizations([]);
       }
     };
@@ -116,7 +117,9 @@ const NavBar = () => {
 
   // Панель руководителя называется по типу его организации.
   const headPanel = unitTerms((currentOrg ?? organizations[0])?.type).headPanel;
-  const items = (menuByRole[role] ?? menuByRole.visitor).map((item) =>
+  // Пункты всех ролей без повторов, в порядке menuByRole.
+  const merged = Object.keys(menuByRole).filter((role) => roles.includes(role)).flatMap((role) => menuByRole[role]);
+  const items = [...new Map(merged.map((item) => [item.to, item])).values()].map((item) =>
     item.to === "/director" ? { ...item, label: headPanel } : item
   );
   const current = (to) => (pathname === to ? "page" : undefined);

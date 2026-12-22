@@ -15,7 +15,7 @@ describe('PrivateRoute', () => {
 
   it('redirects to login when token is missing', () => {
     useAuthToken.mockReturnValue(null);
-    useUserRole.mockReturnValue({ role: null, loading: false });
+    useUserRole.mockReturnValue({ role: null, roles: [], loading: false });
 
     render(
       <MemoryRouter initialEntries={['/private']}>
@@ -33,7 +33,7 @@ describe('PrivateRoute', () => {
 
   it('renders protected content for allowed role', () => {
     useAuthToken.mockReturnValue('jwt');
-    useUserRole.mockReturnValue({ role: 'admin', loading: false });
+    useUserRole.mockReturnValue({ role: 'admin', roles: ['admin'], loading: false });
 
     render(
       <MemoryRouter initialEntries={['/private']}>
@@ -51,7 +51,7 @@ describe('PrivateRoute', () => {
 
   it('redirects to login for forbidden role', () => {
     useAuthToken.mockReturnValue('jwt');
-    useUserRole.mockReturnValue({ role: 'teacher', loading: false });
+    useUserRole.mockReturnValue({ role: 'teacher', roles: ['teacher'], loading: false });
 
     render(
       <MemoryRouter initialEntries={['/private']}>
@@ -65,5 +65,24 @@ describe('PrivateRoute', () => {
     );
 
     expect(screen.getByText('auth page')).toBeInTheDocument();
+  });
+
+  it.each(['/admin', '/director'])('пускает директора с ролью админа в %s', (path) => {
+    useAuthToken.mockReturnValue('jwt');
+    useUserRole.mockReturnValue({ role: 'admin', roles: ['admin', 'director'], loading: false });
+    const allowed = path === '/admin' ? ['admin'] : ['director'];
+
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/Authorization" element={<div>auth page</div>} />
+          <Route element={<PrivateRoute allowedRoles={allowed} />}>
+            <Route path={path} element={<div>private page</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('private page')).toBeInTheDocument();
   });
 });

@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 
+// Старый бэкенд присылает только одну роль.
+export const rolesOf = (data) => data?.roles ?? (data?.role ? [data.role] : []);
+
 export default function useUserRole(token) {
   const [role, setRole] = useState(null);
+  const [roles, setRoles] = useState([]);
   // Which organization the account acts for, and whether it is confined to it.
   // The admin screens read this to stop offering what the backend answers 403
   // to — creating and deleting organizations, or editing someone else's.
@@ -15,6 +19,7 @@ export default function useUserRole(token) {
 
     function reset() {
       setRole(null);
+      setRoles([]);
       setOrganization(null);
       setIsSuperAdmin(false);
     }
@@ -36,6 +41,7 @@ export default function useUserRole(token) {
         const response = await api.get('/api/get/role');
         if (active) {
           setRole(response.data?.role ?? null);
+          setRoles(rolesOf(response.data));
           setOrganization(response.data?.organization ?? null);
           setIsSuperAdmin(Boolean(response.data?.isSuperAdmin));
         }
@@ -57,5 +63,5 @@ export default function useUserRole(token) {
     };
   }, [token]);
 
-  return { role, organization, isSuperAdmin, loading };
+  return { role, roles, organization, isSuperAdmin, loading };
 }
