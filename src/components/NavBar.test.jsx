@@ -1,14 +1,22 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, renderHook } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import api from '../services/api';
 import useUserRole from '../hooks/useUserRole';
 import NavBar from './NavBar';
+import PrivateRoute from './PrivateRoute';
 
 vi.mock('../hooks/useAuthToken', () => ({ default: () => 'jwt' }));
 vi.mock('../hooks/useTheme', () => ({ default: () => ['light', () => {}] }));
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+
+// Как бэкенд: админ считается только для организации из заголовка.
+const adminOfFirst = () => vi.spyOn(api, 'get').mockImplementation((url, config) => {
+  const organization = config?.skipOrganization ? null : localStorage.getItem('organizationId');
+  const roles = organization === '1' ? ['admin', 'teacher'] : ['teacher'];
+  return Promise.resolve({ data: { role: roles[0], roles, organizations: [{ id: 1, name: 'А' }, { id: 2, name: 'Б' }] } });
+});
 
 const answer = (data) => vi.spyOn(api, 'get').mockResolvedValue({ data });
 const openMenu = () => {
@@ -46,5 +54,30 @@ describe('useUserRole', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.roles).toEqual(roles);
+  });
+});
+
+describe('роли в выбранной организации', () => {
+  it('показывает «Админ Панель» админу организации, работающему ещё в одной', async () => {
+    localStorage.setItem('organizationId', '1');
+    adminOfFirst();
+    openMenu();
+
+    expect(await screen.findByRole('link', { name: 'Админ Панель' })).toBeInTheDocument();
+  });
+
+  it('не выгоняет такого админа из /admin при первом заходе', async () => {
+    adminOfFirst();
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/Authorization" element={<div>auth page</div>} />
+          <Route path="/admin" element={<PrivateRoute allowedRoles={['admin']}><div>private page</div></PrivateRoute>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('private page')).toBeInTheDocument();
+    expect(localStorage.getItem('organizationId')).toBe('1');
   });
 });

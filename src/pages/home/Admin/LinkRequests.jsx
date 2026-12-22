@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import api from "../../../services/api";
-import { Alert, ConfirmButton } from "../../../components/ui";
+import { Alert, ConfirmButton, Modal } from "../../../components/ui";
+import { shownEmail } from "./shownEmail";
 
 const date = (value) => new Date(value).toLocaleDateString("ru-RU");
 
@@ -11,6 +12,7 @@ function LinkRequests({ onResolved }) {
   const [requests, setRequests] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [linking, setLinking] = useState(null); // { request, candidate }
 
   const load = useCallback(
     () =>
@@ -34,6 +36,7 @@ function LinkRequests({ onResolved }) {
     // И после отказа: заявку мог уже закрыть кто-то другой.
     await load();
     setBusy(false);
+    setLinking(null);
   };
 
   if (!error && requests.length === 0) return null;
@@ -55,7 +58,7 @@ function LinkRequests({ onResolved }) {
             <div>
               <div className="rp-list-card__title">{request.fullName}</div>
               <div className="rp-list-card__sub">
-                {request.email || "без почты"} · заявка от {date(request.createdAt)}
+                {shownEmail(request.email)} · заявка от {date(request.createdAt)}
               </div>
             </div>
             <div className="rp-list">
@@ -63,16 +66,12 @@ function LinkRequests({ onResolved }) {
                 <div key={candidate.teacherId} className="rp-list-card">
                   <div className="rp-list-card__main">
                     <div className="rp-list-card__title">{candidate.fullName}</div>
-                    <div className="rp-list-card__sub">{candidate.email} · Наград: {candidate.answers}</div>
+                    <div className="rp-list-card__sub">{shownEmail(candidate.email)} · Наград: {candidate.answers}</div>
                   </div>
                   <div className="rp-list-card__aside">
-                    <ConfirmButton
-                      tone="neutral"
-                      label="Связать"
-                      confirmLabel={`Да, связать (наград: ${candidate.answers})`}
-                      disabled={busy}
-                      onConfirm={() => resolve(request.id, candidate.teacherId)}
-                    />
+                    <button type="button" className="rp-btn rp-btn--sm rp-btn--outline" disabled={busy} onClick={() => setLinking({ request, candidate })}>
+                      Связать
+                    </button>
                   </div>
                 </div>
               ))}
@@ -89,6 +88,33 @@ function LinkRequests({ onResolved }) {
           </div>
         ))}
       </div>
+      {linking && (
+        <Modal
+          title="Связать аккаунты?"
+          onClose={busy ? () => {} : () => setLinking(null)}
+          footer={
+            <>
+              <button type="button" className="rp-btn rp-btn--outline" disabled={busy} onClick={() => setLinking(null)}>Отмена</button>
+              <button
+                type="button"
+                className="rp-btn rp-btn--primary"
+                disabled={busy}
+                aria-busy={busy}
+                // Второе нажатие двойного клика по «Связать» не подтверждает.
+                onClick={(e) => { if (e.detail <= 1) resolve(linking.request.id, linking.candidate.teacherId); }}
+              >
+                Да, связать
+              </button>
+            </>
+          }
+        >
+          <p className="rp-muted-text">
+            <strong>{linking.request.fullName}</strong> из Bilimtrack получит аккаунт рейтинга{" "}
+            <strong>{linking.candidate.fullName}</strong> ({shownEmail(linking.candidate.email)}), наград: {linking.candidate.answers}.
+          </p>
+          <Alert kind="warning">Это действие нельзя отменить на этой странице.</Alert>
+        </Modal>
+      )}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../services/api';
+import { loadRole } from '../services/role';
 
 // Старый бэкенд присылает только одну роль.
 export const rolesOf = (data) => data?.roles ?? (data?.role ? [data.role] : []);
@@ -38,12 +38,12 @@ export default function useUserRole(token) {
       }
 
       try {
-        const response = await api.get('/api/get/role');
+        const data = await loadRole();
         if (active) {
-          setRole(response.data?.role ?? null);
-          setRoles(rolesOf(response.data));
-          setOrganization(response.data?.organization ?? null);
-          setIsSuperAdmin(Boolean(response.data?.isSuperAdmin));
+          setRole(data?.role ?? null);
+          setRoles(rolesOf(data));
+          setOrganization(data?.organization ?? null);
+          setIsSuperAdmin(Boolean(data?.isSuperAdmin));
         }
       } catch {
         if (active) {

@@ -30,11 +30,15 @@ export default function UserRolesModal({ user, organizations, isSelf, onClose, o
   const [expertOrg, setExpertOrg] = useState(String(user.expert?.organizationId ?? ""));
   const [jobTitle, setJobTitle] = useState(user.expert?.jobTitle ?? "");
   const [institutes, setInstitutes] = useState(null); // { orgId: [inst] }
+  const [outside, setOutside] = useState({}); // { id: название } вне мест работы
+  const [attempt, setAttempt] = useState(0);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
+    setLoadError("");
     Promise.all(
       user.organizations.map((org) =>
         api.get(`/api/organizations/${org.id}/institutes`, { skipOrganization: true })
@@ -42,19 +46,39 @@ export default function UserRolesModal({ user, organizations, isSelf, onClose, o
       )
     )
       .then((entries) => { if (active) setInstitutes(Object.fromEntries(entries)); })
-      .catch((err) => { if (active) setError(err.response?.data?.message ?? "Не удалось загрузить подразделения"); });
+      .catch((err) => { if (active) setLoadError(err.response?.data?.message ?? "Не удалось загрузить подразделения"); });
     return () => { active = false; };
-  }, [user]);
+  }, [user, attempt]);
 
   const find = (id) => organizations.find((org) => org.id === id);
   const named = (id) =>
     user.organizations.find((org) => org.id === id) ?? find(id) ?? { id, name: `Организация №${id}` };
   const ownIds = user.organizations.map((org) => org.id);
   // Уже назначенное показывается, даже если человек там больше не работает.
-  const adminChoices = [...new Set([...ownIds, ...user.adminOrganizationIds])].map(named);
+  const adminChoices = [...new Set([...organizations.map((org) => org.id), ...user.adminOrganizationIds])].map(named);
   const expertChoices = [...new Set([...ownIds, ...(user.expert ? [user.expert.organizationId] : [])])].map(named);
   const known = Object.values(institutes ?? {}).flat().map((inst) => inst.id);
   const orphans = institutes ? user.directorInstituteIds.filter((id) => !known.includes(id)) : [];
+  const hasOrphans = orphans.length > 0;
+
+  // Названия назначенного вне мест работы ищутся в остальных организациях.
+  useEffect(() => {
+    if (!hasOrphans) return undefined;
+    let active = true;
+    organizations
+      .filter((org) => !user.organizations.some((own) => own.id === org.id))
+      .forEach((org) => {
+        api.get(`/api/organizations/${org.id}/institutes`, { skipOrganization: true })
+          .then((res) => {
+            if (!active) return;
+            const names = Object.fromEntries((res.data ?? []).map((inst) => [inst.id, `${inst.name} · ${org.name}`]));
+            setOutside((prev) => ({ ...prev, ...names }));
+          })
+          // Без названия остаётся номер.
+          .catch(() => {});
+      });
+    return () => { active = false; };
+  }, [hasOrphans, organizations, user]);
 
   const save = async () => {
     if (expertOrg && !jobTitle.trim()) {
@@ -80,10 +104,11 @@ export default function UserRolesModal({ user, organizations, isSelf, onClose, o
   return (
     <Modal
       title={user.fullName}
-      onClose={onClose}
+      // Пока идёт сохранение, окно не закрыть: ответ относится к этому человеку.
+      onClose={saving ? () => {} : onClose}
       footer={
         <>
-          <button type="button" className="rp-btn rp-btn--outline" onClick={onClose}>Отмена</button>
+          <button type="button" className="rp-btn rp-btn--outline" onClick={onClose} disabled={saving}>Отмена</button>
           <button type="button" className="rp-btn rp-btn--primary" onClick={save} disabled={saving} aria-busy={saving}>
             {saving ? "Сохранение…" : "Сохранить"}
           </button>
@@ -101,14 +126,19 @@ export default function UserRolesModal({ user, organizations, isSelf, onClose, o
       </div>
 
       <div className="rp-section-label">Админ организации</div>
-      {adminChoices.length === 0 && <span className="rp-hint">У человека нет мест работы.</span>}
       {adminChoices.map((org) => (
         <Check key={org.id} label={org.name} checked={adminIds.includes(org.id)} onChange={() => setAdminIds((ids) => toggle(ids, org.id))} />
       ))}
 
       <div className="rp-section-label">Руководитель подразделения</div>
       {user.organizations.length === 0 && <span className="rp-hint">У человека нет мест работы.</span>}
-      {!institutes && !error && <span className="rp-hint">Загрузка подразделений…</span>}
+      {!institutes && !loadError && <span className="rp-hint" role="status">Загрузка подразделений…</span>}
+      {loadError && (
+        <>
+          <Alert kind="error">{loadError}</Alert>
+          <button type="button" className="rp-btn rp-btn--outline rp-btn--sm" onClick={() => setAttempt((n) => n + 1)}>Повторить</button>
+        </>
+      )}
       {institutes && user.organizations.map((org) => (
         <div key={org.id} className="rp-stack">
           <span className="rp-hint">{org.name} · {unitTerms(find(org.id)?.type).Units.toLowerCase()}</span>
@@ -118,7 +148,7 @@ export default function UserRolesModal({ user, organizations, isSelf, onClose, o
         </div>
       ))}
       {orphans.map((id) => (
-        <Check key={id} label={`Подразделение №${id} (нет места работы)`} checked={directorIds.includes(id)} onChange={() => setDirectorIds((ids) => toggle(ids, id))} />
+        <Check key={id} label={`${outside[id] ?? `Подразделение №${id}`} (нет места работы)`} checked={directorIds.includes(id)} onChange={() => setDirectorIds((ids) => toggle(ids, id))} />
       ))}
 
       <Field label="Эксперт в организации" id="user-expert-org">

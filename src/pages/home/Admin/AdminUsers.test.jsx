@@ -97,12 +97,15 @@ describe('page «Пользователи»', () => {
 
   it('сохраняет роли одним запросом и обновляет строку', async () => {
     const saved = { ...person, directorInstituteIds: [20], expert: { organizationId: 2, jobTitle: 'Библиотекарь' } };
-    const put = vi.spyOn(api, 'put').mockResolvedValue({ data: saved });
+    const put = vi.spyOn(api, 'put').mockImplementation(() => {
+      answers['/api/admin/users'] = { items: [saved, me], total: 2 };
+      return Promise.resolve({ data: saved });
+    });
     show(<AdminUsers />);
     await editRolesOf('Асанов Асан');
     const dialog = screen.getByRole('dialog');
 
-    // свои организации и уже назначенные
+    // для админа предлагаются все организации
     expect(within(dialog).getByRole('checkbox', { name: 'Комтехно' })).toBeChecked();
     expect(within(dialog).getByRole('checkbox', { name: 'МУИТ' })).not.toBeChecked();
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'МУИТ' }));
@@ -120,6 +123,7 @@ describe('page «Пользователи»', () => {
       expert: { organizationId: 2, jobTitle: 'Библиотекарь' },
     }, { skipOrganization: true });
     expect(screen.getByText('Эксперт: Библиотекарь')).toBeInTheDocument();
+    await waitFor(() => expect(usersCalls()).toHaveLength(2));
     expect(api.get).not.toHaveBeenCalledWith('/api/organizations/1/institutes', expect.anything());
   });
 
@@ -158,7 +162,14 @@ describe('page «Пользователи»', () => {
     expect(screen.getByText('old@x.kg · Наград: 12')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Связать' }));
     expect(post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Да, связать (наград: 12)' }));
+    const dialog = screen.getByRole('dialog');
+    for (const text of ['Бекова Айна', 'Бекова А.', 'old@x.kg', 'наград: 12', 'нельзя отменить']) {
+      expect(dialog).toHaveTextContent(text);
+    }
+    const confirm = within(dialog).getByRole('button', { name: 'Да, связать' });
+    fireEvent.click(confirm, { detail: 2 }); // второе нажатие двойного клика
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(confirm, { detail: 1 });
 
     await waitFor(() => expect(screen.queryByText('Бекова Айна')).not.toBeInTheDocument());
     expect(post).toHaveBeenCalledWith('/api/admin/link-requests/4/resolve', { teacherId: 31 }, { skipOrganization: true });
@@ -176,5 +187,88 @@ describe('page «Пользователи»', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Аккаунт уже связан');
     expect(post).toHaveBeenCalledWith('/api/admin/link-requests/4/resolve', { teacherId: null }, { skipOrganization: true });
     expect(screen.getByText('Бекова Айна')).toBeInTheDocument();
+  });
+});
+
+describe('page «Пользователи»: надёжность', () => {
+  it('предлагает для админа все организации, даже без мест работы', async () => {
+    answers['/api/admin/users'] = { items: [{ ...person, organizations: [], adminOrganizationIds: [9] }], total: 1 };
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+    const dialog = screen.getByRole('dialog');
+
+    expect(await within(dialog).findByRole('checkbox', { name: 'Комтехно' })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'МУИТ' })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Организация №9' })).toBeChecked();
+    expect(within(dialog).getAllByText('У человека нет мест работы.')).toHaveLength(1);
+  });
+
+  it('не даёт закрыть окно, пока роли сохраняются', async () => {
+    let finish;
+    vi.spyOn(api, 'put').mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+
+    expect(within(dialog).getByRole('button', { name: 'Отмена' })).toBeDisabled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.mouseDown(dialog.parentElement);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Закрыть' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await act(async () => finish({ data: person }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('пока идёт новый поиск, не показывает прежние результаты', async () => {
+    show(<AdminUsers />);
+    await screen.findByText('Асанов Асан');
+
+    let finish;
+    api.get.mockImplementation((url) =>
+      url === '/api/admin/users' ? new Promise((resolve) => { finish = resolve; }) : Promise.resolve({ data: answers[url] }));
+    fireEvent.change(screen.getByLabelText('Поиск'), { target: { value: 'бек' } });
+
+    expect(screen.queryByText('Асанов Асан')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Загрузка');
+    await waitFor(() => expect(usersCalls()).toHaveLength(2));
+    expect(screen.queryByText('Асанов Асан')).not.toBeInTheDocument();
+    await act(async () => finish({ data: { items: [], total: 0 } }));
+    expect(screen.getByText('Никого не нашлось')).toBeInTheDocument();
+  });
+
+  it('предлагает повторить загрузку подразделений', async () => {
+    let fail = true;
+    api.get.mockImplementation((url) =>
+      fail && url.endsWith('/institutes') ? Promise.reject(new Error('сеть')) : Promise.resolve({ data: answers[url] }));
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить подразделения');
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Институт ИТ' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('называет назначенное подразделение вне мест работы', async () => {
+    answers['/api/admin/users'] = { items: [{ ...person, directorInstituteIds: [10] }], total: 1 };
+    answers['/api/organizations/1/institutes'] = [{ id: 10, name: 'Отделение права' }];
+    show(<AdminUsers />);
+    await editRolesOf('Асанов Асан');
+
+    expect(await screen.findByRole('checkbox', { name: 'Отделение права · Комтехно (нет места работы)' })).toBeChecked();
+  });
+
+  it('не показывает служебные адреса', async () => {
+    answers['/api/admin/users'] = { items: [{ ...person, email: 'bt-7@users.invalid' }], total: 1 };
+    answers['/api/admin/link-requests'] = [{ ...request, candidates: [{ ...request.candidates[0], email: 'bt-31@users.invalid' }] }];
+    show(<AdminUsers />);
+
+    expect(await screen.findByText('без почты · Наград: 12')).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'без почты' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('users.invalid');
   });
 });

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import api from '../services/api';
 import { Link, useLocation } from "react-router-dom";
 import useAuthToken from "../hooks/useAuthToken";
 import useTheme from "../hooks/useTheme";
 import { rolesOf } from "../hooks/useUserRole";
-import { getOrganizationId, reconcileOrganization, setOrganizationId } from "../services/organization";
+import { getOrganizationId, setOrganizationId } from "../services/organization";
+import { loadRole } from "../services/role";
 import { unitTerms } from "../utils/terms";
 
 // Logo lives in /public; the file name has a space, so encode it for the URL
@@ -48,19 +48,16 @@ const NavBar = () => {
 
   useEffect(() => {
     const load = async () => {
+      const before = getOrganizationId();
       try {
-        // Без заголовка организации: сохранённый выбор мог устареть, и тогда
-        // бэкенд отказал бы в самом запросе, который нужен, чтобы его поправить.
-        const res = await api.get("/api/get/role", { skipOrganization: true });
-        const available = res?.data?.organizations ?? [];
-        setRoles(rolesOf(res?.data));
-        setOrganizations(available);
+        const data = await loadRole();
+        setRoles(rolesOf(data));
+        setOrganizations(data?.organizations ?? []);
 
-        const before = getOrganizationId();
-        const chosen = reconcileOrganization(available);
+        const chosen = getOrganizationId();
         setOrganizationIdState(chosen);
         // Страница уже могла загрузить данные без выбранной организации.
-        if (chosen !== before && getOrganizationId() === chosen) {
+        if (chosen !== before) {
           window.location.reload();
         }
       } catch {
